@@ -1,0 +1,63 @@
+# quarf.nvim
+
+Neovim で Quarto 2 の文書を書き、R セルを実行できます。[English](README.md)
+
+## 導入
+
+Neovim 0.12 以降、R、`arf`、`run_ranges()` 対応の [arf.nvim](https://github.com/topazape/arf.nvim)、Quarto 2 の `q2` を使います。
+R セルを含む文書のレンダリングには、q2 が使用する R に `knitr` と `rmarkdown` が必要です。
+R で `install.packages(c("knitr", "rmarkdown"))` を実行すると導入できます。
+
+lazy.nvim でローカルのチェックアウトを使う例です。
+
+```lua
+return {
+  dir = vim.fn.expand("~/Develop/local/quarf.nvim"),
+  ft = "quarto",
+  dependencies = {
+    { dir = vim.fn.expand("~/Develop/local/arf.nvim"), opts = {} },
+    { "folke/snacks.nvim", opts = { image = { enabled = true } } },
+  },
+  opts = { cmd = "q2", math = true, delay = 350, inline = { border = "none" } },
+}
+```
+
+チャンクの実行結果は既定で枠なしです。区切り線を入れる場合は `opts.inline = { border = "line" }` を設定します。`none`、`rounded`、`single`、`double` も指定できます。通常の R ファイルの表示には影響しません。`run_ranges()` の第3引数に未対応の arf.nvim では、arf.nvim の全体設定が使われます。
+
+`.qmd` を開くとコマンドが有効になります。既定のキーマップはありません。
+
+## セル操作と実行
+
+- `:QuarfInsertCell` で現在の行またはセルの下に R セルを挿入します。空行は置き換えます。
+- `:QuarfNextCell` と `:QuarfPrevCell` で前後の R セルに移動します。
+- `:QuarfSplitCell` でカーソル行の直前で分割します。`:QuarfDeleteCell` でセルを削除します。
+- `:QuarfRun` で現在のセルを実行します。Visual 選択時は選択行のうち R セル内の行だけを実行します。
+- `:QuarfRunNext` で実行を依頼して次のセルに移動します。
+- `:QuarfRunAbove` は現在のセルより前、`:QuarfRunBelow` は現在のセルを含む後続、`:QuarfRunAll` は全セルを順に実行します。
+
+閉じた `{r}` フェンスを対象にし、空のセルとコメントだけのセルは飛ばします。
+対話実行では `#| eval: false` などのオプションは R のコメントとして扱います。
+結果やプロットの表示、R セッションの管理は arf.nvim が行います。
+
+## 表示
+
+R セルの上下にラベル付きの罫線を表示します。R の色分けには Neovim 標準の quarto 構文を利用します。
+本文の Markdown 記号は残し、モード切替で装飾を変えません。フェンスを直接編集するときは `:QuarfToggle` で装飾を切り替えます。
+アイコンには Nerd Font を推奨します。
+
+配色はカラースキームの変更に追従します。テーマやユーザーが定義した以下のハイライトを優先します。
+
+- `QuarfCell` は `NormalFloat` の背景色を使い、背景色が未指定なら透過します。
+- `QuarfBorder` は `FloatBorder`、`QuarfIcon` は `DiagnosticInfo` の文字色を使います。
+- `QuarfLabel` と `QuarfHeading` は `Title`、`QuarfOption` は `Comment` にリンクします。
+
+LaTeX はソースを残し、独立行の `$$ ... $$` は下に、`$ ... $` はカーソルを重ねたときにフロートで表示します。
+数式には Pandoc 3、Typst、snacks.nvim とインライン画像対応端末が必要です。Pandoc は `opts.pandoc`、PATH、macOS の Positron 同梱版の順で探します。
+Pandoc から Typst に変換できる数式が対象です。文書固有のマクロなどは反映されません。
+`delay` は編集後の待ち時間（ミリ秒）です。`math = false` で無効化できます。
+
+## レンダリング
+
+保存後に `:QuarfRender` を実行すると文書やプロジェクトの出力設定に従います。`:QuarfRender html` は今回だけ HTML を指定します。
+`:QuarfPreview` でプレビューを起動し、`:QuarfLog` でログを開き、`:QuarfStop` で停止します。
+同時に動かせる q2 プロセスは Neovim 全体で 1 つです。q2 の実行環境は対話用の arf セッションとは独立しています。

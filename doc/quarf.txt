@@ -1,0 +1,62 @@
+*quarf.txt*  Quarto 2 editing and interactive R cells
+
+SETUP                                                       *quarf*
+
+Commands are local to quarto buffers. No default mappings are installed.
+See README.md for dependencies. Defaults >
+    require("quarf").setup({ cmd = "q2", math = true, delay = 350 })
+<
+Set pandoc to override the Pandoc executable. Delay is in milliseconds.
+Display math uses virtual lines. Inline math opens a float at the cursor.
+Colors follow the current colorscheme unless you define the groups yourself.
+QuarfCell uses the NormalFloat background, or stays transparent if unset.
+QuarfBorder and QuarfIcon use FloatBorder and DiagnosticInfo foregrounds.
+QuarfLabel and QuarfHeading link to Title. QuarfOption links to Comment.
+
+EDITING
+                                                        *:QuarfInsertCell*
+:QuarfInsertCell    Insert an R cell below this line or cell.
+                                                        *:QuarfNextCell*
+:QuarfNextCell      Move to the next R cell.
+                                                        *:QuarfPrevCell*
+:QuarfPrevCell      Move to the previous R cell.
+                                                        *:QuarfSplitCell*
+:QuarfSplitCell     Split immediately before the current code line.
+                                                        *:QuarfDeleteCell*
+:QuarfDeleteCell    Delete the cell including its fences.
+                                                        *:QuarfToggle*
+:QuarfToggle        Toggle decorations and math previews.
+
+INTERACTIVE R
+                                                        *:QuarfRun*
+:[range]QuarfRun    Run the current cell or R lines in the given range.
+                                                        *:QuarfRunNext*
+:QuarfRunNext       Submit this cell and move to the next one.
+                                                        *:QuarfRunAbove*
+:QuarfRunAbove      Run preceding cells, excluding the current cell.
+                                                        *:QuarfRunBelow*
+:QuarfRunBelow      Run from the current cell to the end.
+                                                        *:QuarfRunAll*
+:QuarfRunAll        Run all R cells in document order.
+
+Only closed R cells containing code are submitted to |arf.run_ranges()|.
+Knitr options are R comments during interactive execution.
+Quarf sets inline.border to "none" for its own results. Override it with >
+    require("quarf").setup({ inline = { border = "line" } })
+<
+Values are "none", "line", "rounded", "single", and "double".
+Requires arf.nvim with per-run options. Other R results are unaffected.
+
+QUARTO CLI
+                                                        *:QuarfRender*
+:QuarfRender [fmt]  Render the saved document, optionally passing --to fmt.
+                                                        *:QuarfPreview*
+:QuarfPreview       Start live preview of the saved document.
+                                                        *:QuarfLog*
+:QuarfLog           Open the latest q2 log in a split.
+                                                        *:QuarfStop*
+:QuarfStop          Stop the active q2 job. The R session stays alive.
+
+Only one q2 job can run at a time.
+
+ vim:tw=78:ts=8:noet:ft=help:norl:
