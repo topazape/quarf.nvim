@@ -63,14 +63,19 @@ local buf = api.nvim_get_current_buf()
 api.nvim_buf_set_lines(buf, 0, -1, false, doc.lines)
 quarf.attach(buf)
 local cached = quarf.document(buf)
-local ns = api.nvim_get_namespaces()["quarf.cells"]
-local marked = {}
-for _, mark in ipairs(api.nvim_buf_get_extmarks(buf, ns, 0, -1, { details = true })) do
-	if mark[4].hl_group == "QuarfOption" then
-		marked[#marked + 1] = mark[2] + 1
-	end
-end
-assert(vim.deep_equal(marked, { 2, 4, 5 }))
+-- Inspect the rendered cells, including the background beyond the text.
+api.nvim_set_hl(0, "QuarfCell", { bg = 0x142536 })
+api.nvim_set_hl(0, "QuarfOption", { fg = 0xFEDCBA })
+vim.cmd("redraw!")
+local attr = vim.fn.screenattr
+local code, option = attr(7, 1), attr(2, 1)
+assert(code ~= option and code == attr(7, 40) and code == attr(3, 1))
+assert(option == attr(4, 3) and option == attr(5, 1))
+assert(code == attr(8, 1) and code == attr(9, 1))
+vim.cmd.QuarfToggle()
+vim.cmd("redraw!")
+assert(attr(7, 1) ~= code and attr(2, 1) ~= option)
+vim.cmd.QuarfToggle()
 local read = cell.read
 cell.read = function()
 	error("unexpected reparse of unchanged document")

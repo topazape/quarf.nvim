@@ -8,6 +8,13 @@ See README.md for dependencies. Defaults >
 <
 Set pandoc to override the Pandoc executable. Delay is in milliseconds.
 Display math uses virtual lines. Inline math opens a float at the cursor.
+Previews require |arf.image|. Set math_size to limit display equations in
+screen cells independently of R plots. Defaults >
+    require("quarf").setup({ math_size = { max_width = 100, max_height = 30 } })
+<
+If conversion fails, the last successful preview stays visible. An Outdated
+warning appears on the source line until the formula is fixed or reverted.
+An inline warning closes with its float. No preview appears on first failure.
 Colors follow the current colorscheme unless you define the groups yourself.
 QuarfCell uses the DiagnosticInfo background or a 5% tint of its foreground
 over Normal. A transparent Normal background stays transparent.

@@ -42,6 +42,10 @@ Colors follow the active colorscheme. `QuarfCell` uses the theme’s `Diagnostic
 
 Math previews preserve the source. Display math appears under the closing `$$`, and inline math opens a float under the cursor. Install Pandoc 3, Typst, snacks.nvim and use a terminal supporting inline images. Set `pandoc` to an executable path or use PATH. On macOS the plugin also checks Positron's bundled Pandoc. Only formulas convertible to Typst are supported. Set `math = false` to disable previews or adjust `delay` in milliseconds.
 
+Math previews require [arf.image](https://github.com/topazape/arf.nvim/pull/39). Set `math_size = { max_width = 100, max_height = 30 }` to limit display equations in screen cells independently of R plots. Inline floats fit the editor window.
+
+If conversion fails, the previous preview stays visible with **⚠ Outdated** beside the closing delimiter or on the inline formula’s source line. Fix the formula or restore the last valid version to clear the warning. No image is shown if there is no previous conversion.
+
 ## R commands
 
 These buffer-local commands use arf.nvim from a Quarto document.
@@ -62,6 +66,7 @@ Quarf suggests common [Quarto and knitr options](https://quarto.org/docs/referen
 ## Tests
 
 Run from the repository root with `nvim -n --headless -u NONE -i NONE -l tests/run.lua`.
+Run `tests/math.lua` for delayed conversions and cleanup. Run `tests/benchmark.lua` to measure a single-line edit on synthetic documents of 1,000 to 10,000 lines. It reports medians over 15 runs after four warmups. Parsing and drawing use Neovim. The math refresh measurement simulates cached PNGs and image placement, excluding external conversion and terminal rendering.
 Run `tests/commands.lua` the same way to check R command delegation and buffer scope.
 Run `tests/cell.lua` for parsing and `tests/execution.lua` for queue validation with a sibling arf.nvim checkout.
 Run `tests/editing.lua` for cell commands and the picker. Run `tests/insert.lua` the same way to check numbering and immediate code entry.
