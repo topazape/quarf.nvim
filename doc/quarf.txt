@@ -50,7 +50,7 @@ CONFIGURATION                                                 *quarf-config*
 Set fields in lazy.nvim opts or call setup directly. Defaults >lua
     require("quarf").setup({
       cmd = "q2",
-      cell = { label = "cell-%03d" },
+      cell = { label = "cell-%03d", style = "classic" },
       inline = { border = "none" },
       completion = { enabled = true },
       math = true,
@@ -60,6 +60,9 @@ Set fields in lazy.nvim opts or call setup directly. Defaults >lua
 <
     cmd                 Executable name or path for |:QuarfRender| and
                         |:QuarfPreview|.
+    cell.style          "classic" (default) uses horizontal rules and a
+                        right-aligned label. "minimal" shades the entire
+                        cell without rules and keeps the label right-aligned.
     cell.label          Label format or false. See |:QuarfInsertCell|.
     inline.border       R result border in Quarto buffers. See |quarf-run|.
     completion.enabled  Offer cell options with blink.cmp.

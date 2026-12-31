@@ -6,7 +6,7 @@ local M = {
 		math_size = { max_width = 100, max_height = 30 },
 		delay = 350,
 		inline = { border = "none" },
-		cell = { label = "cell-%03d" },
+		cell = { label = "cell-%03d", style = "classic" },
 		completion = { enabled = true },
 	},
 }
@@ -42,7 +42,7 @@ local function refresh(buf)
 		return
 	end
 	local doc = M.document(buf)
-	display.draw(buf, doc)
+	display.draw(buf, doc, M.config.cell.style)
 	cancel_refresh(state)
 	if M.config.math then
 		state.timer = vim.defer_fn(function()
@@ -66,6 +66,8 @@ function M.setup(opts)
 			"quarf: math_size." .. key .. " must be a positive integer"
 		)
 	end
+	local style = config.cell.style
+	assert(style == "classic" or style == "minimal", "quarf: cell.style must be classic or minimal")
 	if config.cell.label ~= false then
 		require("quarf.cell").label_pattern(config.cell.label)
 	end
