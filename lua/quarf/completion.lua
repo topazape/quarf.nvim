@@ -17,12 +17,10 @@ end
 
 -- Only the leading option block of a closed R fence is eligible.
 local function context(buf, row, line, col)
-	local before = line:sub(1, col)
-	local start = before:match("^%s*#|%s*()")
-	if not start then
+	local input = cell.option_text(line:sub(1, col))
+	if not input then
 		return
 	end
-	local input = before:sub(start)
 	local name, value = input:match("^([%w_.-]+):%s*([%w_.-]*)$")
 	if name then
 		if not options[name] or not options[name].values then
@@ -125,8 +123,7 @@ function M.changed(buf)
 	end
 	local row, col = unpack(api.nvim_win_get_cursor(0))
 	local line = api.nvim_get_current_line()
-	local before = line:sub(1, col)
-	if not before:match("^%s*#|") or not before:match("[%s%-]$") then
+	if not line:sub(col, col):match("[%s%-]") then
 		return
 	end
 	local at = context(buf, row, line, col)

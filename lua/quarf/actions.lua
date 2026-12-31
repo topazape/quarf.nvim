@@ -133,13 +133,14 @@ end
 function M.perform(action, opts)
 	local buf = api.nvim_get_current_buf()
 	local row = api.nvim_win_get_cursor(0)[1]
-	local doc = require("quarf").document(buf)
-	local c = cell.at(doc, row)
+	local quarf = require("quarf")
+	local doc = quarf.document(buf)
 	if action == "NextCell" or action == "PrevCell" then
 		return jump(doc, row, action == "NextCell" and 1 or -1)
 	elseif action == "ListCells" then
 		return list_cells(buf, doc)
 	elseif action == "InsertCell" then
+		local c = cell.at(doc, row)
 		if not c and doc.protected[row] then
 			return warn("Outside prose or an R cell")
 		end
@@ -152,6 +153,7 @@ function M.perform(action, opts)
 		move(start + #lines - 1)
 		return vim.cmd.startinsert()
 	elseif action == "DeleteCell" or action == "SplitCell" or action == "MergeCell" then
+		local c = cell.at(doc, row)
 		if not c then
 			return warn("No R cell here")
 		end
@@ -172,7 +174,6 @@ function M.perform(action, opts)
 	if not ok or not arf.run_ranges or not arf.supports_range_validation then
 		return warn("Update arf.nvim for run_ranges() validation")
 	end
-	local quarf = require("quarf")
 	local accepted = arf.run_ranges(buf, ranges, {
 		inline = quarf.config.inline,
 		validate = function(source, _, first, last)

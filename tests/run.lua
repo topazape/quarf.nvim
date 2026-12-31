@@ -29,10 +29,11 @@ eq(#doc.cells, 2)
 eq(#cell.parse({ "<!--", "```{r}", "x", "```", "-->" }).cells, 0)
 eq(doc.cells[1].label, "fit")
 eq(doc.cells[2].label, "model")
-eq(#doc.inline, 1)
+eq(vim.tbl_count(doc.inline), 1)
+eq(doc.inline[4][1].source, "x")
 eq(doc.blocks[1].source, "a^2")
 eq(#cell.parse({ "````md", "```{r}", "x", "```", "````", "```{ruby}", "x", "```", "```{r}", "a" }).cells, 0)
-eq(#cell.parse({ "`$x$` \\$1 and $z$" }).inline, 1)
+eq(#cell.parse({ "`$x$` \\$1 and $z$" }).inline[1], 1)
 require("quarf").setup({ math = false })
 local runs, options
 package.loaded.arf = {

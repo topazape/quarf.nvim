@@ -65,9 +65,13 @@ function M.moved(buf)
 		return
 	end
 	local pos = api.nvim_win_get_cursor(0)
+	local equations = state.doc.inline[pos[1]]
+	if not equations then
+		return M.close(buf)
+	end
 	local match
-	for _, item in ipairs(state.doc.inline) do
-		if item.row == pos[1] and pos[2] >= item.left and pos[2] <= item.right then
+	for _, item in ipairs(equations) do
+		if pos[2] >= item.left and pos[2] <= item.right then
 			match = item
 			break
 		end
@@ -145,7 +149,7 @@ local function paint(buf, item)
 end
 
 function M.refresh(buf, doc)
-	if #doc.blocks == 0 and #doc.inline == 0 then
+	if #doc.blocks == 0 and not next(doc.inline) then
 		return M.clear(buf)
 	end
 	if not formula.available() then

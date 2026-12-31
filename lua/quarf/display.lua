@@ -100,7 +100,7 @@ api.nvim_set_decoration_provider(ns, {
 			if group then
 				api.nvim_buf_set_extmark(buf, ns, row, 0, {
 					ephemeral = true,
-					end_col = #view.lines[row + 1],
+					end_col = #view.doc.lines[row + 1],
 					strict = false,
 					hl_group = group,
 					priority = group == "QuarfOption" and 150 or nil,
@@ -116,6 +116,9 @@ function M.clear(buf)
 end
 
 function M.draw(buf, doc)
+	if views[buf] and views[buf].doc == doc then
+		return
+	end
 	local edges, body, text = {}, {}, {}
 	for _, c in ipairs(doc.cells) do
 		edges[c.first - 1] = { open = true, label = c.label }
@@ -130,6 +133,6 @@ function M.draw(buf, doc)
 	for _, row in ipairs(doc.headings) do
 		text[row - 1] = "QuarfHeading"
 	end
-	views[buf] = { edges = edges, body = body, text = text, lines = doc.lines }
+	views[buf] = { edges = edges, body = body, text = text, doc = doc }
 end
 return M

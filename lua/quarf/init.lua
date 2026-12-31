@@ -152,17 +152,15 @@ function M.attach(buf)
 	local function on(events, fn)
 		api.nvim_create_autocmd(events, { group = group, buffer = buf, callback = fn })
 	end
-	on({ "TextChanged", "TextChangedI", "TextChangedP", "BufWinEnter" }, function()
+	on({ "TextChanged", "TextChangedI", "TextChangedP", "BufWinEnter" }, function(ev)
 		refresh(buf)
+		if M.config.completion.enabled and (ev.event == "TextChangedI" or ev.event == "TextChangedP") then
+			require("quarf.completion").changed(buf)
+		end
 	end)
 	on("InsertEnter", function()
 		if M.config.completion.enabled then
 			require("quarf.completion").register()
-		end
-	end)
-	on({ "TextChangedI", "TextChangedP" }, function()
-		if M.config.completion.enabled then
-			require("quarf.completion").changed(buf)
 		end
 	end)
 	on({ "CursorMoved", "CursorMovedI" }, function()

@@ -88,4 +88,23 @@ finish("$ (x $", nil)
 local stale = api.nvim_buf_get_extmarks(buf, ns, 0, -1, { details = true })[1]
 assert(stale[4].virt_text and stale[4].virt_lines[1][1][1] == "native")
 mathview.clear(buf)
+api.nvim_buf_set_lines(buf, 0, -1, false, { "intro", "$a$ and $b$", "end" })
+api.nvim_win_set_cursor(0, { 2, 9 })
+refresh()
+assert(
+	vim.wait(1000, function()
+		return #pending == 1
+	end),
+	"missing inline preview on a later line"
+)
+finish("b", nil)
+api.nvim_win_set_cursor(0, { 3, 0 })
+mathview.moved(buf)
+api.nvim_win_set_cursor(0, { 2, 1 })
+mathview.moved(buf)
+assert(vim.wait(1000, function()
+	return #pending == 1
+end))
+finish("a", nil)
+mathview.clear(buf)
 print("math callback validation, reuse and cleanup OK")

@@ -19,7 +19,8 @@ local function inline_math(line, row, out)
 			if ch == "$" and not ticks then
 				local next_char = line:sub(i + 1, i + 1)
 				if start and i > start + 1 and not line:sub(i - 1, i - 1):match("%s") and not next_char:match("%d") then
-					table.insert(out, {
+					out[row] = out[row] or {}
+					table.insert(out[row], {
 						row = row,
 						left = start - 1,
 						right = i - 1,
@@ -88,7 +89,6 @@ local function body_line(c, line, row)
 	end
 	local opts = c.options
 	local key, value = text:match("^([%w_.-]+)%s*:%s*(.-)%s*$")
-	opts.first = opts.first or row
 	opts.last = row
 	opts.rows[row] = key or true -- Include incomplete options during completion.
 	if value then
