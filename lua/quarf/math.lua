@@ -9,18 +9,6 @@ local function current(buf, state)
 	return states[buf] == state and api.nvim_buf_is_loaded(buf) and state.tick == api.nvim_buf_get_changedtick(buf)
 end
 
--- Give Snacks the PNG dimensions and Typst resolution before placement.
-local function prepare(path)
-	local image = require("snacks").image
-	local info = image.convert.convert({ src = path }):tmpfile("png.info")
-	if vim.fn.getfsize(info) <= 0 then
-		local size = image.util.dim(path)
-		local metadata = ("PNG %dx%d %dx%d"):format(size.width, size.height, formula.PPI, formula.PPI)
-		vim.fn.writefile({ metadata }, info)
-	end
-	return image
-end
-
 local function release(item)
 	if item.image then
 		if item.backend then
@@ -116,7 +104,8 @@ function M.moved(buf)
 				end
 				return
 			end
-			local image = prepare(path)
+			state.backend.prepare(path, formula.PPI)
+			local image = require("snacks").image
 			local size = image.util.pixels_to_cells(image.util.dim(path))
 			M.close(buf)
 			local scratch = api.nvim_create_buf(false, true)
@@ -160,7 +149,11 @@ function M.refresh(buf, doc)
 	if not backend or not backend.available() then
 		return vim.notify_once("quarf: math preview requires arf.image and Snacks inline images", vim.log.levels.WARN)
 	end
+	if type(backend.prepare) ~= "function" then
+		return vim.notify_once("quarf: update arf.nvim for math previews (arf.image.prepare)", vim.log.levels.WARN)
+	end
 	local state = states[buf] or { items = {} }
+	state.backend = backend
 	states[buf] = state
 	state.tick = api.nvim_buf_get_changedtick(buf)
 	state.doc = doc
@@ -220,7 +213,7 @@ function M.refresh(buf, doc)
 				if path == item.path then
 					paint(buf, item)
 				else
-					prepare(path)
+					backend.prepare(path, formula.PPI)
 					release(item)
 					item.path = path
 					item.image = backend.new(buf, item.row - 1, path, function(grid)

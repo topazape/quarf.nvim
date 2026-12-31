@@ -7,19 +7,11 @@ local mathview = require("quarf.math")
 local buf = api.nvim_get_current_buf()
 -- Model warm, asynchronous PNG cache hits. Keep real buffer and extmark costs.
 local calls = 0
-local info = vim.fn.tempname()
-vim.fn.writefile({ "PNG 96x48 144x144" }, info)
-local function tmpfile()
-	return info
-end
-local function convert()
-	return { tmpfile = tmpfile }
-end
-package.loaded.snacks = { image = { convert = { convert = convert } } }
 local images = {
 	available = function()
 		return true
 	end,
+	prepare = function() end,
 	new = function(_, _, _, cb)
 		cb({ { { "image" } } })
 		return { close = function() end }
@@ -125,4 +117,3 @@ for _, count in ipairs({ 100, 500, 1000 }) do
 	print(("unchanged draw %.2f µs, cursor move %.2f µs"):format(median(reuse), median(hover)))
 	mathview.clear(buf)
 end
-vim.fn.delete(info)

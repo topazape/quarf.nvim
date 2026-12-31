@@ -38,8 +38,9 @@ For plots and math previews, use a compatible terminal such as Kitty or
 Ghostty. Enable image in snacks.nvim or add this line to dependencies >lua
     { "folke/snacks.nvim", opts = { image = { enabled = true } } },
 <
-    Math previews    Install Typst, use arf.nvim with |arf.image| and set
-                     math = true. See |quarf-math|.
+    Math previews    Install Typst and set math = true. Use an arf.nvim
+                     version with arf.image.prepare() for both block and
+                     inline math. See |arf.image| and |quarf-math|.
     Render/preview   Install the Quarto 2 CLI (q2). To render R cells,
                      install rmarkdown in the R library used by q2. This
                      also installs knitr (1.44+ required).
