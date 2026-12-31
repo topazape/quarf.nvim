@@ -150,7 +150,7 @@ function M.refresh(buf, doc)
 		return vim.notify_once("quarf: math preview requires arf.image and Snacks inline images", vim.log.levels.WARN)
 	end
 	if type(backend.prepare) ~= "function" then
-		return vim.notify_once("quarf: update arf.nvim for math previews (arf.image.prepare)", vim.log.levels.WARN)
+		return
 	end
 	local state = states[buf] or { items = {} }
 	state.backend = backend

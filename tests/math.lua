@@ -54,7 +54,7 @@ vim.notify_once = function(message)
 end
 refresh()
 backend.prepare, vim.notify_once = prepare, notify
-assert(#pending == 0 and warning:find("arf.image.prepare", 1, true), "explain how to update an older arf.nvim")
+assert(#pending == 0 and not warning, "skip unsupported previews silently")
 refresh()
 change("y")
 finish("x", "late")

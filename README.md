@@ -53,7 +53,6 @@ Run `install.packages("rmarkdown")` in the R installation used by `q2`. This als
 
 - If commands are missing, check that `:set filetype?` returns `filetype=quarto` in your `.qmd` file.
 - If R fails to start, check `:!R --version` and `:!arf --version` inside Neovim.
-- If you see a warning about `run_ranges()` validation or `arf.image.prepare`, update the arf.nvim plugin in Neovim.
 
 ## Commands
 

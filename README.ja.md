@@ -53,7 +53,6 @@ R の実行とテキスト表示に Quarto CLI や Typst は不要です。セ�
 
 - コマンドが見つからない場合は、`.qmd` 内で `:set filetype?` が `filetype=quarto` を返すか確認します。
 - R が起動しない場合は、Neovim 内で `:!R --version` と `:!arf --version` を確認します。
-- `run_ranges()` の検証や `arf.image.prepare` に関する警告が出た場合は、Neovim プラグインの arf.nvim を更新します。
 
 ## コマンド
 
