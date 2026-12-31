@@ -1,7 +1,7 @@
 local api = vim.api
 local M = {}
 local ns = api.nvim_create_namespace("quarf.cells")
-local borders = {}
+local views = {}
 local managed = {}
 
 local function define(name, style)
@@ -71,19 +71,39 @@ end
 -- Paint each window independently. No conceal or insert-mode toggling.
 api.nvim_set_decoration_provider(ns, {
 	on_win = function(_, win, buf, top, bottom)
-		local rows = borders[buf]
-		if not rows then
+		local view = views[buf]
+		if not view then
 			return false
 		end
 		local width = api.nvim_win_get_width(win) - vim.fn.getwininfo(win)[1].textoff
 		for row = top, math.min(bottom, api.nvim_buf_line_count(buf) - 1) do
-			local edge = rows[row]
+			local edge = view.edges[row]
 			if edge then
 				api.nvim_buf_set_extmark(buf, ns, row, 0, {
 					ephemeral = true,
 					virt_text = border_text(edge, width),
 					virt_text_win_col = 0,
 					priority = 180,
+				})
+			elseif view.body[row] then
+				api.nvim_buf_set_extmark(buf, ns, row, 0, {
+					ephemeral = true,
+					hl_group = "QuarfCell",
+					end_row = row + 1,
+					end_col = 0,
+					hl_eol = true,
+					hl_mode = "combine",
+					priority = 30,
+				})
+			end
+			local group = view.text[row]
+			if group then
+				api.nvim_buf_set_extmark(buf, ns, row, 0, {
+					ephemeral = true,
+					end_col = #view.lines[row + 1],
+					strict = false,
+					hl_group = group,
+					priority = group == "QuarfOption" and 150 or nil,
 				})
 			end
 		end
@@ -92,32 +112,24 @@ api.nvim_set_decoration_provider(ns, {
 })
 
 function M.clear(buf)
-	borders[buf] = nil
-	api.nvim_buf_clear_namespace(buf, ns, 0, -1)
+	views[buf] = nil
 end
+
 function M.draw(buf, doc)
-	M.clear(buf)
-	local edges = {}
-	borders[buf] = edges
+	local edges, body, text = {}, {}, {}
 	for _, c in ipairs(doc.cells) do
 		edges[c.first - 1] = { open = true, label = c.label }
 		edges[c.last - 1] = {}
 		for row = c.first + 1, c.last - 1 do
-			local line = doc.lines[row]
-			api.nvim_buf_set_extmark(buf, ns, row - 1, 0, { line_hl_group = "QuarfCell", priority = 30 })
-			if c.options.rows[row] then
-				api.nvim_buf_set_extmark(
-					buf,
-					ns,
-					row - 1,
-					0,
-					{ end_col = #line, hl_group = "QuarfOption", priority = 150 }
-				)
-			end
+			body[row - 1] = true
+		end
+		for row in pairs(c.options.rows) do
+			text[row - 1] = "QuarfOption"
 		end
 	end
 	for _, row in ipairs(doc.headings) do
-		api.nvim_buf_set_extmark(buf, ns, row - 1, 0, { end_col = #doc.lines[row], hl_group = "QuarfHeading" })
+		text[row - 1] = "QuarfHeading"
 	end
+	views[buf] = { edges = edges, body = body, text = text, lines = doc.lines }
 end
 return M

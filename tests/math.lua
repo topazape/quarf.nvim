@@ -1,0 +1,81 @@
+-- Controlled async conversions exercise changes between refresh and completion.
+local api = vim.api
+vim.opt.rtp:prepend(vim.fn.getcwd())
+local buf = api.nvim_get_current_buf()
+local mathview = require("quarf.math")
+local formula = require("quarf.formula")
+local quarf = require("quarf")
+local pending, created, moved, closed = {}, {}, {}, {}
+formula.available = function()
+	return true
+end
+formula.png = function(tex, cb)
+	table.insert(pending, { tex = tex, cb = cb })
+end
+vim.fn.executable = function()
+	return 1
+end
+package.loaded.snacks = { image = {} }
+package.loaded.arf = {
+	image = {
+		available = formula.available,
+		new = function(_, _, path, cb)
+			table.insert(created, path)
+			cb({ { { path } } })
+			return path
+		end,
+		update = function(_, _, row)
+			table.insert(moved, row)
+		end,
+		close = function(path)
+			table.insert(closed, path)
+		end,
+	},
+}
+local function change(tex)
+	api.nvim_buf_set_lines(buf, 1, 2, false, { tex })
+end
+local function refresh()
+	mathview.refresh(buf, quarf.document(buf))
+end
+local function finish(tex, path)
+	local job = table.remove(pending, 1)
+	assert(job and job.tex == tex)
+	job.cb(path)
+end
+api.nvim_buf_set_lines(buf, 0, -1, false, { "$$", "x", "$$", "text" })
+refresh()
+change("y")
+finish("x", "late")
+assert(#created == 0, "a response before the next refresh must still check changedtick")
+refresh()
+finish("y", "good")
+refresh()
+assert(#pending == 0, "skip unchanged formulas")
+change("z")
+refresh()
+finish("z", nil)
+assert(#closed == 0)
+change("w")
+refresh()
+finish("w", "new")
+assert(vim.deep_equal(created, { "good", "new" }) and vim.deep_equal(closed, { "good" }))
+local ns = api.nvim_get_namespaces()["quarf.math"]
+local mark = api.nvim_buf_get_extmarks(buf, ns, 0, -1, { details = true })[1]
+assert(not mark[4].virt_text and mark[4].virt_lines[1][1][1] == "new")
+api.nvim_buf_set_lines(buf, 0, 0, false, { "intro" })
+refresh()
+assert(#pending == 0 and moved[1] == 3)
+mathview.clear(buf)
+assert(closed[2] == "new")
+quarf.setup({ delay = 15 })
+quarf.attach(buf)
+for _ = 1, 5 do
+	api.nvim_exec_autocmds("BufWinEnter", { buffer = buf })
+end
+vim.wait(100)
+assert(#pending == 1, "one delayed refresh per buffer")
+vim.cmd.QuarfToggle()
+finish("w", "after toggle")
+assert(#created == 2)
+print("math callback validation, reuse and cleanup OK")

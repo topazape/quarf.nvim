@@ -3,6 +3,11 @@ local formula = require("quarf.formula")
 local ns = api.nvim_create_namespace("quarf.math")
 local M = {}
 local states = {}
+local warning = { { " ⚠ Outdated", "DiagnosticWarn" } }
+
+local function current(buf, state)
+	return states[buf] == state and api.nvim_buf_is_loaded(buf) and state.tick == api.nvim_buf_get_changedtick(buf)
+end
 
 -- Snacks can read PNG dimensions itself. Populate its identify cache for
 -- Typst PNGs on machines without ImageMagick.
@@ -18,7 +23,11 @@ end
 
 local function release(item)
 	if item.image then
-		item.image:close()
+		if item.backend then
+			item.backend.close(item.image)
+		else
+			item.image:close()
+		end
 	end
 	if item.win and api.nvim_win_is_valid(item.win) then
 		api.nvim_win_close(item.win, true)
@@ -32,6 +41,9 @@ function M.close(buf)
 	if state and state.hover then
 		local hover = state.hover
 		state.hover = nil
+		if hover.warning then
+			api.nvim_buf_del_extmark(buf, ns, hover.warning)
+		end
 		release(hover)
 	end
 end
@@ -49,7 +61,7 @@ end
 
 function M.moved(buf)
 	local state = states[buf]
-	if not state or api.nvim_get_current_buf() ~= buf then
+	if not state or not current(buf, state) or api.nvim_get_current_buf() ~= buf then
 		return
 	end
 	local pos = api.nvim_win_get_cursor(0)
@@ -63,22 +75,41 @@ function M.moved(buf)
 	if not match then
 		return M.close(buf)
 	end
+	if state.request == match then
+		return
+	end
 	state.request = nil
 	local old = state.hover
 	if old and (old.row ~= match.row or old.left ~= match.left) then
 		M.close(buf)
 		old = nil
 	end
-	if old and old.row == match.row and old.left == match.left and old.tex == match.tex then
+	if old and old.tex == match.tex and old.background == vim.o.background then
+		if old.warning then
+			api.nvim_buf_del_extmark(buf, ns, old.warning)
+			old.warning = nil
+		end
 		return
 	end
 	state.request = match
 	vim.defer_fn(function()
-		if states[buf] ~= state or state.request ~= match then
+		if not current(buf, state) or state.request ~= match then
 			return
 		end
 		formula.png(match.tex, function(path)
-			if not path or states[buf] ~= state or state.request ~= match or api.nvim_get_current_buf() ~= buf then
+			if not current(buf, state) or state.request ~= match or api.nvim_get_current_buf() ~= buf then
+				return
+			end
+			if not path then
+				if old then
+					old.warning = api.nvim_buf_set_extmark(
+						buf,
+						ns,
+						old.row - 1,
+						0,
+						{ id = old.warning, virt_text = warning, right_gravity = false }
+					)
+				end
 				return
 			end
 			local image = prepare(path)
@@ -86,7 +117,8 @@ function M.moved(buf)
 			M.close(buf)
 			local scratch = api.nvim_create_buf(false, true)
 			vim.bo[scratch].bufhidden = "wipe"
-			match.win = api.nvim_open_win(scratch, false, {
+			local hover = { row = match.row, left = match.left, tex = match.tex, background = vim.o.background }
+			hover.win = api.nvim_open_win(scratch, false, {
 				relative = "cursor",
 				row = 1,
 				col = 0,
@@ -95,10 +127,21 @@ function M.moved(buf)
 				width = math.min(size.width, vim.o.columns),
 				height = math.min(size.height, math.floor(vim.o.lines / 2)),
 			})
-			state.hover = match
-			match.image = image.placement.new(scratch, path, {})
+			state.hover = hover
+			hover.image = image.placement.new(scratch, path, {})
 		end)
 	end, 120)
+end
+
+local function paint(buf, item)
+	local pos = api.nvim_buf_get_extmark_by_id(buf, ns, item.id, {})
+	if pos[1] then
+		api.nvim_buf_set_extmark(buf, ns, pos[1], 0, {
+			id = item.id,
+			virt_lines = item.grid or {},
+			virt_text = item.stale and warning or nil,
+		})
+	end
 end
 
 function M.refresh(buf, doc)
@@ -108,31 +151,42 @@ function M.refresh(buf, doc)
 	if not formula.available() then
 		return vim.notify_once("quarf: math preview requires Pandoc 3 and Typst", vim.log.levels.WARN)
 	end
-	local ok, backend = pcall(require, "arf.snacks")
-	if not ok or not backend.available() then
-		return vim.notify_once("quarf: math preview requires arf.nvim and Snacks inline images", vim.log.levels.WARN)
+	local ok, arf = pcall(require, "arf")
+	local backend = ok and arf.image
+	if not backend or not backend.available() then
+		return vim.notify_once("quarf: math preview requires arf.image and Snacks inline images", vim.log.levels.WARN)
 	end
 	local state = states[buf] or { items = {} }
 	states[buf] = state
+	state.tick = api.nvim_buf_get_changedtick(buf)
 	state.doc = doc
 	state.request = nil
 	M.moved(buf)
 	-- Track the closing delimiter through edits so an invalid formula can
 	-- keep its last successful preview without reusing another block's image.
 	local by_row = {}
-	for _, item in pairs(state.items) do
-		local pos = api.nvim_buf_get_extmark_by_id(buf, ns, item.id, {})
-		if pos[1] then
-			by_row[pos[1] + 1] = item
+	for _, mark in ipairs(api.nvim_buf_get_extmarks(buf, ns, 0, -1, {})) do
+		if state.items[mark[1]] then
+			by_row[mark[2] + 1] = state.items[mark[1]]
 		end
 	end
-	local items, ordered = {}, {}
+	local items, pending = {}, {}
+	local background = vim.o.background
 	for _, block in ipairs(doc.blocks) do
-		local item = by_row[block.row] or {}
+		local item = by_row[block.row]
+		if not item then
+			item = { id = api.nvim_buf_set_extmark(buf, ns, block.row - 1, 0, {}), backend = backend }
+		elseif item.image and item.row ~= block.row then
+			backend.update(item.image, buf, block.row - 1)
+		end
 		item.row = block.row
-		item.id = api.nvim_buf_set_extmark(buf, ns, item.row - 1, 0, { id = item.id, virt_lines = item.grid or {} })
 		items[item.id] = item
-		ordered[#ordered + 1] = item
+		if item.tex ~= block.tex or item.background ~= background then
+			pending[#pending + 1] = { item = item, tex = block.tex }
+		elseif item.stale then
+			item.stale = false
+			paint(buf, item)
+		end
 	end
 	for id, item in pairs(state.items) do
 		if not items[id] then
@@ -142,29 +196,35 @@ function M.refresh(buf, doc)
 	end
 	state.items = items
 	local function next_block(i)
-		if states[buf] ~= state or state.doc ~= doc or not doc.blocks[i] then
+		local job = pending[i]
+		if not job then
 			return
 		end
-		local block = doc.blocks[i]
-		local item = ordered[i]
-		formula.png(block.tex, function(path)
-			if states[buf] ~= state or state.doc ~= doc then
+		local item = job.item
+		formula.png(job.tex, function(path)
+			if not current(buf, state) or state.items ~= items then
 				return
 			end
-			if path and path ~= item.path then
-				prepare(path)
-				release(item)
-				item.path = path
-				item.image = backend.new(buf, item.row - 1, path, function(grid)
-					if states[buf] ~= state or state.items[item.id] ~= item or item.path ~= path then
-						return
-					end
-					item.grid = grid
-					local pos = api.nvim_buf_get_extmark_by_id(buf, ns, item.id, {})
-					if pos[1] then
-						api.nvim_buf_set_extmark(buf, ns, pos[1], 0, { id = item.id, virt_lines = grid })
-					end
-				end)
+			if not path then
+				if item.image then
+					item.stale = true
+					paint(buf, item)
+				end
+			else
+				item.tex, item.background, item.stale = job.tex, background, false
+				if path == item.path then
+					paint(buf, item)
+				else
+					prepare(path)
+					release(item)
+					item.path = path
+					item.image = backend.new(buf, item.row - 1, path, function(grid)
+						if states[buf] == state and state.items[item.id] == item and item.path == path then
+							item.grid = grid
+							paint(buf, item)
+						end
+					end, require("quarf").config.math_size)
+				end
 			end
 			next_block(i + 1)
 		end)

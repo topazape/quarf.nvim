@@ -3,6 +3,7 @@ local M = {
 	config = {
 		cmd = "q2",
 		math = true,
+		math_size = { max_width = 100, max_height = 30 },
 		delay = 350,
 		inline = { border = "none" },
 		cell = { label = "cell-%03d" },
@@ -28,6 +29,13 @@ function M.document(buf)
 	return state.doc
 end
 
+local function cancel_refresh(state)
+	if state.timer and not state.timer:is_closing() then
+		state.timer:close()
+	end
+	state.timer = nil
+end
+
 local function refresh(buf)
 	local state = states[buf]
 	if not state or state.hidden then
@@ -35,9 +43,15 @@ local function refresh(buf)
 	end
 	local doc = M.document(buf)
 	display.draw(buf, doc)
+	cancel_refresh(state)
 	if M.config.math then
-		vim.defer_fn(function()
-			if states[buf] == state and not state.hidden and state.doc == doc then
+		state.timer = vim.defer_fn(function()
+			if
+				states[buf] == state
+				and not state.hidden
+				and state.doc == doc
+				and state.tick == api.nvim_buf_get_changedtick(buf)
+			then
 				mathview.refresh(buf, doc)
 			end
 		end, M.config.delay)
@@ -45,12 +59,20 @@ local function refresh(buf)
 end
 function M.setup(opts)
 	local config = vim.tbl_deep_extend("force", M.config, opts or {})
+	for _, key in ipairs({ "max_width", "max_height" }) do
+		local value = config.math_size[key]
+		assert(
+			type(value) == "number" and value > 0 and value % 1 == 0,
+			"quarf: math_size." .. key .. " must be a positive integer"
+		)
+	end
 	if config.cell.label ~= false then
 		require("quarf.cell").label_pattern(config.cell.label)
 	end
 	assert(type(config.completion.enabled) == "boolean", "quarf: completion.enabled must be a boolean")
 	M.config = config
 	for buf in pairs(states) do
+		cancel_refresh(states[buf])
 		mathview.clear(buf)
 		refresh(buf)
 	end
@@ -118,6 +140,7 @@ function M.attach(buf)
 	command("Toggle", function()
 		state.hidden = not state.hidden
 		if state.hidden then
+			cancel_refresh(state)
 			display.clear(buf)
 			mathview.clear(buf)
 		else
@@ -149,6 +172,7 @@ function M.attach(buf)
 		mathview.close(buf)
 	end)
 	on("BufUnload", function()
+		cancel_refresh(state)
 		states[buf] = nil
 		mathview.clear(buf)
 		display.clear(buf)
