@@ -51,19 +51,25 @@ function M.highlights()
 	define("QuarfOption", { link = "Comment" })
 end
 
-local function border_text(edge, width)
+local function border_text(edge, width, style)
+	local minimal = style == "minimal"
+	local fill = minimal and " " or "─"
+	local border = minimal and "QuarfCell" or "QuarfBorder"
 	local chunks = {}
 	if edge.open then
-		chunks = { { "─ ", "QuarfBorder" }, { "󰟔 R ", "QuarfIcon" } }
-		width = width - vim.fn.strdisplaywidth("─ 󰟔 R ")
+		local prefix = fill .. " "
+		local icon = "󰟔 "
+		chunks = { { prefix, border }, { icon, minimal and { "QuarfCell", "QuarfIcon" } or "QuarfIcon" } }
+		width = width - vim.fn.strdisplaywidth(prefix .. icon)
 	end
 	local label = edge.label and (" " .. edge.label .. " ")
-	local size = label and vim.fn.strdisplaywidth(label) + 2
+	local tail = fill .. fill
+	local size = label and vim.fn.strdisplaywidth(label) + vim.fn.strdisplaywidth(tail)
 	local fits = size and size + 2 <= width
-	table.insert(chunks, { string.rep("─", math.max(0, width - (fits and size or 0))), "QuarfBorder" })
+	table.insert(chunks, { string.rep(fill, math.max(0, width - (fits and size or 0))), border })
 	if fits then
-		table.insert(chunks, { label, "QuarfLabel" })
-		table.insert(chunks, { "──", "QuarfBorder" })
+		table.insert(chunks, { label, minimal and { "QuarfCell", "QuarfLabel" } or "QuarfLabel" })
+		table.insert(chunks, { tail, border })
 	end
 	return chunks
 end
@@ -81,7 +87,7 @@ api.nvim_set_decoration_provider(ns, {
 			if edge then
 				api.nvim_buf_set_extmark(buf, ns, row, 0, {
 					ephemeral = true,
-					virt_text = border_text(edge, width),
+					virt_text = border_text(edge, width, view.style),
 					virt_text_win_col = 0,
 					priority = 180,
 				})
@@ -115,8 +121,10 @@ function M.clear(buf)
 	views[buf] = nil
 end
 
-function M.draw(buf, doc)
+function M.draw(buf, doc, style)
+	style = style or "classic"
 	if views[buf] and views[buf].doc == doc then
+		views[buf].style = style
 		return
 	end
 	local edges, body, text = {}, {}, {}
@@ -133,6 +141,6 @@ function M.draw(buf, doc)
 	for _, row in ipairs(doc.headings) do
 		text[row - 1] = "QuarfHeading"
 	end
-	views[buf] = { edges = edges, body = body, text = text, doc = doc }
+	views[buf] = { style = style, edges = edges, body = body, text = text, doc = doc }
 end
 return M

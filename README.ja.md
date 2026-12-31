@@ -143,7 +143,7 @@ mean(x)
 ```lua
 opts = {
   cmd = "q2",
-  cell = { label = "cell-%03d" },
+  cell = { label = "cell-%03d", style = "classic" },
   inline = { border = "none" },
   completion = { enabled = true },
   math = true,
@@ -152,6 +152,7 @@ opts = {
 }
 ```
 
+- `cell.style` でセルの装飾を選びます。ラベルはどのスタイルでも右寄せです。`"classic"`（既定）は上下に罫線を引き、`"minimal"` は罫線を省いてセル全体に薄い背景色を付けます。
 - `cell.label` は同じ形式の R セルラベルの最大番号に 1 を足します。既定では `cell-001` から始まり、`cell-999` の次は `cell-1000` です。`"fig-%02d"` で `fig-01` から始め、`false` で自動採番を無効にできます。
 - `inline.border` は Quarto での R 出力の枠線を設定します。`"none"`、`"line"`、`"rounded"`、`"single"`、`"double"` から選べます。
 - `cmd` は Quarto 2 の実行ファイルを指定します。
