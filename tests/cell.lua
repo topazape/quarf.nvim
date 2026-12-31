@@ -1,0 +1,79 @@
+vim.opt.rtp:prepend(vim.fn.getcwd())
+local cell = require("quarf.cell")
+
+local doc = cell.parse({
+	"```{r}",
+	"#| label: 'cell-001' # original",
+	"",
+	"  #| eval: false # skip in batch",
+	"#| echo: true",
+	"",
+	"x <- 1",
+	"#| label: cell-090",
+	"#| eval: true",
+	"",
+	"```",
+})
+local c = doc.cells[1]
+assert(c.label == "cell-001" and cell.next_label(doc, "cell-%03d") == "cell-002")
+assert(c.eval == false and c.options.first == 2 and c.options.last == 5)
+assert(c.options.rows[5] == "echo" and not c.options.rows[3] and not c.options.rows[8])
+assert(c.code.first == 7 and c.code.last == 9)
+-- Preserve the existing interactive range, including option comments.
+assert(vim.deep_equal(cell.ranges(doc, 1, "all"), { { first = 2, last = 10 } }))
+assert(#cell.ranges(doc, 1, "current", { 2, 6 }) == 0)
+
+local function parse(header, ...)
+	return cell.parse({ "~~~" .. header, ..., "~~~" }).cells[1]
+end
+assert(not parse("{r, echo=FALSE}", "").label)
+local legacy = parse("{R, eval=FALSE}", "x")
+assert(not legacy.label and legacy.eval == false)
+assert(parse("{r fit, echo=FALSE}", "x").label == "fit")
+assert(parse('{r, fig.cap="a, eval=FALSE, b"}', "x").eval == nil)
+local override = parse("{r fit, eval=FALSE}", "#| eval: true")
+assert(override.eval == true and not override.code)
+assert(parse("{r}", '#| eval: "false"').eval == nil)
+assert(not parse("{r}", "").code)
+assert(not cell.parse({ "```{r}", "```" }).cells[1].code)
+
+local recovered = cell.parse({
+	"$$",
+	"broken",
+	"```{r}",
+	"x",
+	"```",
+	"$$",
+	"y",
+	"$$ {#eq-y}",
+})
+assert(#recovered.cells == 1 and #recovered.blocks == 1 and recovered.blocks[1].tex == "y")
+assert(#cell.parse({ "$$", "<!--", "```{r}", "x", "```", "-->" }).cells == 0)
+assert(#cell.parse({ "$$", "~~~~md", "```{r}", "x", "```", "~~~~" }).cells == 0)
+print("cell structure and math recovery OK")
+
+local api = vim.api
+local quarf = require("quarf")
+quarf.setup({ math = false })
+local buf = api.nvim_get_current_buf()
+api.nvim_buf_set_lines(buf, 0, -1, false, doc.lines)
+quarf.attach(buf)
+local cached = quarf.document(buf)
+local ns = api.nvim_get_namespaces()["quarf.cells"]
+local marked = {}
+for _, mark in ipairs(api.nvim_buf_get_extmarks(buf, ns, 0, -1, { details = true })) do
+	if mark[4].hl_group == "QuarfOption" then
+		marked[#marked + 1] = mark[2] + 1
+	end
+end
+assert(vim.deep_equal(marked, { 2, 4, 5 }))
+local read = cell.read
+cell.read = function()
+	error("unexpected reparse of unchanged document")
+end
+vim.cmd.QuarfNextCell()
+cell.read = read
+api.nvim_buf_set_lines(buf, 1, 2, false, { "#| label: updated" })
+local updated = quarf.document(buf)
+assert(updated ~= cached and updated.cells[1].label == "updated")
+print("shared option highlighting and document cache OK")

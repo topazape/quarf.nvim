@@ -105,7 +105,7 @@ function M.draw(buf, doc)
 		for row = c.first + 1, c.last - 1 do
 			local line = doc.lines[row]
 			api.nvim_buf_set_extmark(buf, ns, row - 1, 0, { line_hl_group = "QuarfCell", priority = 30 })
-			if line:match("^%s*#|") then
+			if c.options.rows[row] then
 				api.nvim_buf_set_extmark(
 					buf,
 					ns,
