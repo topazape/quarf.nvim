@@ -58,7 +58,8 @@ for _, count in ipairs({ 100, 500, 1000 }) do
 		})
 	end
 	api.nvim_buf_set_lines(buf, 0, -1, false, lines)
-	local parse, draw, refresh = {}, {}, {}
+	local parse, draw, refresh, reuse, hover = {}, {}, {}, {}, {}
+	api.nvim_win_set_cursor(0, { #lines, 0 })
 	for i = 1, 19 do
 		api.nvim_buf_set_lines(buf, 5, 6, false, { "x <- " .. i })
 		local doc
@@ -93,6 +94,18 @@ for _, count in ipairs({ 100, 500, 1000 }) do
 			table.insert(parse, p)
 			table.insert(draw, d)
 			table.insert(refresh, m)
+			table.insert(reuse, measure(function()
+				display.draw(buf, doc)
+			end) * 1000)
+			-- Cursor below all inline equations. Measure 1000 lookups in ms (= µs per lookup).
+			table.insert(
+				hover,
+				measure(function()
+					for _ = 1, 1000 do
+						mathview.moved(buf)
+					end
+				end)
+			)
 		end
 	end
 	print(
@@ -104,5 +117,6 @@ for _, count in ipairs({ 100, 500, 1000 }) do
 			calls
 		)
 	)
+	print(("unchanged draw %.2f µs, cursor move %.2f µs"):format(median(reuse), median(hover)))
 	mathview.clear(buf)
 end

@@ -26,7 +26,7 @@ local doc = require("quarf.cell").parse({
 })
 local png = render(doc.blocks[1])
 assert(render(doc.blocks[1]) == png)
-assert(render(doc.inline[1]) ~= png)
+assert(render(doc.inline[1][1]) ~= png)
 assert(render(doc.blocks[2]) ~= png)
 print("math PNG OK")
 local root = vim.fn.tempname()

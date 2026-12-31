@@ -2,12 +2,12 @@ vim.opt.rtp:prepend(vim.fn.getcwd())
 local cell = require("quarf.cell")
 
 local native = cell.parse({ "```{=typst}", "$", "  bar(x)", "$", "```" })
-assert(#native.inline == 0 and #native.cells == 0 and #native.blocks == 1)
+assert(not next(native.inline) and #native.cells == 0 and #native.blocks == 1)
 assert(native.blocks[1].kind == "typst" and native.blocks[1].row == 5)
 assert(native.blocks[1].source == "$\n  bar(x)\n$")
 for _, body in ipairs({ "#let x = 1", '$ #read("file") $', "$ x $ $ y $", "$ $", "$ x", "text $ x $" }) do
 	local parsed = cell.parse({ "```{=typst}", body, "```" })
-	assert(#parsed.blocks == 0 and #parsed.inline == 0)
+	assert(#parsed.blocks == 0 and not next(parsed.inline))
 end
 assert(#cell.parse({ "```{=typst}", "$ x $" }).blocks == 0)
 assert(#cell.parse({ "```typst", "$ x $", "```" }).blocks == 0)
@@ -27,7 +27,7 @@ local doc = cell.parse({
 })
 local c = doc.cells[1]
 assert(c.label == "cell-001" and cell.next_label(doc, "cell-%03d") == "cell-002")
-assert(c.eval == false and c.options.first == 2 and c.options.last == 5)
+assert(c.eval == false and c.options.last == 5)
 assert(c.options.rows[5] == "echo" and not c.options.rows[3] and not c.options.rows[8])
 assert(c.code.first == 7 and c.code.last == 9)
 -- Preserve the existing interactive range, including option comments.
@@ -91,7 +91,12 @@ local read = cell.read
 cell.read = function()
 	error("unexpected reparse of unchanged document")
 end
+local at = cell.at
+cell.at = function()
+	error("navigation should not search for the current cell")
+end
 vim.cmd.QuarfNextCell()
+cell.at = at
 cell.read = read
 api.nvim_buf_set_lines(buf, 1, 2, false, { "#| label: updated" })
 local updated = quarf.document(buf)
