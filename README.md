@@ -1,74 +1,149 @@
 # quarf.nvim
 
-Write Quarto 2 documents in Neovim and run R cells through [arf.nvim](https://github.com/topazape/arf.nvim). [日本語](README.ja.md)
+English | [日本語](README.ja.md)
 
-## Setup
+Edit Quarto 2 documents in Neovim and run R cells without leaving your `.qmd` file.
 
-Use Neovim 0.12+, R, `arf`, arf.nvim with [range validation](https://github.com/topazape/arf.nvim/pull/38) (`supports_range_validation`), and the Quarto 2 CLI (`q2`).
-To render R cells, install `knitr` and `rmarkdown` in the R library used by q2.
+- Insert labeled cells, split or merge them, and jump by label or first line.
+- Run a selection, a cell, or a sequence of cells. Inspect objects, output, and plots in the same R session.
+- Preview equations as you write, then render or preview the saved document with `q2`.
 
-For local checkouts with lazy.nvim, use the following plugin spec.
+## Requirements
+
+Cell editing and navigation require Neovim 0.12+ with the `quarto` filetype. Add the tools you need for each workflow.
+
+- **Interactive R** — Install R and the [arf CLI](https://github.com/eitsupi/arf) 0.7.1+ on your `PATH`. The [arf.nvim](https://github.com/topazape/arf.nvim) plugin manages the session. Use a version with `run_ranges()` validation.
+- **Plots** — Enable [Snacks](https://github.com/folke/snacks.nvim) images, install ImageMagick, and use an inline-image terminal such as Kitty or Ghostty.
+- **Math previews** — Use Pandoc 3, Typst, arf.nvim with `arf.image`, Snacks images, and a compatible terminal. Set `math = false` to disable previews.
+- **Render and preview** — Install the Quarto 2 CLI (`q2`). To render R cells, install `knitr` and `rmarkdown` in the R library used by `q2`.
+- **Cell option completion** — Install [blink.cmp](https://github.com/saghen/blink.cmp) if you want suggestions.
+
+## Installation
+
+Add this plugin specification to [lazy.nvim](https://github.com/folke/lazy.nvim). It installs the Neovim plugins. Install the external tools separately.
 
 ```lua
 return {
-  dir = vim.fn.expand("~/Develop/local/quarf.nvim"),
+  "topazape/quarf.nvim",
   ft = "quarto",
   dependencies = {
-    { dir = vim.fn.expand("~/Develop/local/arf.nvim"), opts = {} },
+    { "topazape/arf.nvim", opts = {} },
     { "folke/snacks.nvim", opts = { image = { enabled = true } } },
   },
-  opts = { cmd = "q2", math = true, delay = 350, inline = { border = "none" } },
+  opts = {},
 }
 ```
 
-R output has no extra border by default. Set `opts.inline = { border = "line" }` to add a separator. Other choices are `none`, `rounded`, `single`, and `double`. This setting affects only Quarf runs.
+## Quick start
 
-## Workflow
+Open a `.qmd` file and paste this cell.
 
-Open a `.qmd` file. Commands are buffer-local and no keys are mapped.
+````markdown
+```{r}
+#| label: example
+x <- c(2, 4, 6)
+mean(x)
+```
+````
 
-`:QuarfInsertCell` enters Insert mode on the blank code line. You can edit the generated label later. The default `cell = { label = "cell-%03d" }` starts at `cell-001` and increments the highest matching R cell number in the document, including beyond `cell-999`. Set `cell = { label = "fig-%02d" }` in `opts` for `fig-01`, or `cell = { label = false }` to insert without labels.
+1. Put the cursor on `mean(x)` and run `:QuarfRun`. The result should include `4`.
+2. Move to `x` and run `:QuarfSummary` to inspect the object.
+3. Run `:QuarfInsertCell` to start a new labeled cell in Insert mode.
+4. Save the file and run `:QuarfPreview`. Use `:QuarfStop` to end the preview.
 
-- Insert an R cell with `:QuarfInsertCell`. Use `:QuarfNextCell`, `:QuarfPrevCell` or `:QuarfListCells` to jump to the first code line. The picker shows labels and first lines, including unnamed and empty cells.
-- `:QuarfSplitCell` splits before a line in the code body. The first cell keeps its options and the second follows your label setting.
-- `:QuarfMergeCell` joins the next R cell, keeping the first cell’s options and dropping the second label. Only whitespace may separate the cells, and the second cell may have no other options.
-- `:QuarfDeleteCell` removes the cell and one redundant blank line when applicable.
-- Run the current cell or selected R lines with `:QuarfRun`. Use `:QuarfRunNext` to advance only when arf accepts the request, or `:QuarfRunAbove`, `:QuarfRunBelow` (includes current), and `:QuarfRunAll` for batches. Batch commands skip cells with `#| eval: false` or a simple fence option `eval=FALSE`. Explicit runs, selections and RunNext still run them.
-- Before sending a queued range, Quarf checks that it still belongs to a closed R cell. An invalid range or newly disabled batch cell stops the remaining queue. Unrelated edits can shift ranges without cancelling them.
-- Save and run `:QuarfRender` for the configured format or `:QuarfRender html` to override it. Use `:QuarfPreview`, `:QuarfLog`, and `:QuarfStop` to manage one q2 process at a time. q2 runs independently of the interactive R session.
-- Use `:QuarfToggle` to edit raw fences. Cell borders stay visible across modes. Neovim's Quarto syntax highlights R. A Nerd Font supplies the R icon.
+## Commands
 
-Colors follow the active colorscheme. `QuarfCell` uses the theme’s `DiagnosticInfo` background or a 5% tint of its foreground over `Normal`. Transparent editors stay transparent. `QuarfBorder` and `QuarfIcon` use the foregrounds of `FloatBorder` and `DiagnosticInfo`. `QuarfLabel` and `QuarfHeading` link to `Title`, and `QuarfOption` links to `Comment`. Explicit definitions of these Quarf groups take precedence.
+Commands are local to Quarto buffers. See `:help quarf` for details.
 
-Math previews preserve the source. Display math appears under the closing `$$`, and inline math opens a float under the cursor. Install Pandoc 3, Typst, snacks.nvim and use a terminal supporting inline images. Set `pandoc` to an executable path or use PATH. On macOS the plugin also checks Positron's bundled Pandoc. Only formulas convertible to Typst are supported. Set `math = false` to disable previews or adjust `delay` in milliseconds.
+### Edit and navigate
 
-Math previews require [arf.image](https://github.com/topazape/arf.nvim/pull/39). Set `math_size = { max_width = 100, max_height = 30 }` to limit display equations in screen cells independently of R plots. Inline floats fit the editor window.
+- `:QuarfInsertCell` inserts a cell below the current cell or line, replacing an empty line outside a cell.
+- `:QuarfNextCell` and `:QuarfPrevCell` skip options and leading blank lines. Empty cells remain reachable.
+- `:QuarfListCells` opens a picker with labels and first lines, including unnamed and empty cells.
+- `:QuarfSplitCell` splits before the cursor line in the code body. The first cell keeps its options. The second follows `cell.label`.
+- `:QuarfMergeCell` joins the next R cell and drops its label. Only blank lines may separate the cells. Other options in the second cell prevent merging.
+- `:QuarfDeleteCell` removes the cell and at most one redundant blank line.
+- `:QuarfToggle` hides or restores decorations and math previews. Hide decorations to edit raw fences.
 
-If conversion fails, the previous preview stays visible with **⚠ Outdated** beside the closing delimiter or on the inline formula’s source line. Fix the formula or restore the last valid version to clear the warning. No image is shown if there is no previous conversion.
+### Run R code
 
-## R commands
+- `:QuarfRun` runs the current cell. With a Visual selection or line range, it runs only the selected lines inside R cells.
+- `:QuarfRunNext` moves to the next cell only when arf accepts the request.
+- `:QuarfRunAbove` runs preceding cells. `:QuarfRunBelow` includes the current cell and those after it. `:QuarfRunAll` runs the whole document in order.
 
-These buffer-local commands use arf.nvim from a Quarto document.
+Only closed R cells containing code are submitted. Batch commands skip cells with `#| eval: false` or a simple `eval=FALSE` fence option. Explicit runs, including selections and `:QuarfRunNext`, still run them.
 
-- Use `:QuarfSummary` for the object under the cursor or `:QuarfObjects` to pick one from the session.
-- Open help under the cursor with `:QuarfHelp` or specify a topic with `:QuarfHelp stats::lm`. Use `:QuarfHelpSearch [query]` to search. Omit the query for a prompt.
-- Open saved output under the cursor with `:QuarfOutput`. Copy the latest saved plot across all buffers with `:QuarfCopyPlot`.
-- Clear results in the current buffer with `:QuarfClear`. R objects remain available.
-- Use `:QuarfInterrupt` to interrupt evaluation and cancel queued runs while keeping the session.
-- `:QuarfStopR` stops the automatically started R session and clears results in all buffers. It leaves external sessions alone. Use `:QuarfStop` to stop Render or Preview.
+Editing a queued range or making it ineligible stops the batch before that range. Edits elsewhere can shift the tracked lines without cancelling the batch.
 
-## Cell option completion
+### Inspect and control R
 
-With [blink.cmp](https://github.com/saghen/blink.cmp) installed, type `#|` followed by a space at the top of a fenced R cell. Type `fig-` to narrow the list or `echo: ` to see value choices. Use your existing Blink keys to select and accept an item. Each suggestion includes English documentation and a YAML example.
+- `:QuarfSummary` shows a summary of the object under the cursor. `:QuarfObjects` lists objects in the session.
+- `:QuarfHelp [topic]` opens help for a topic such as `stats::lm` or the name under the cursor. `:QuarfHelpSearch [query]` prompts if you omit the query.
+- `:QuarfOutput` opens saved text under the cursor. `:QuarfCopyPlot` copies the latest saved plot across buffers.
+- `:QuarfClear` removes results from the current buffer and keeps R objects.
+- `:QuarfInterrupt` interrupts evaluation and cancels queued runs while keeping the session.
+- `:QuarfStopR` stops the automatically started R session and clears results in all buffers. External sessions are unaffected.
 
-Quarf suggests common [Quarto and knitr options](https://quarto.org/docs/reference/cells/cells-knitr.html), skipping keys already set in that cell. Enter free-form strings and numbers directly. Set `completion = { enabled = false }` in `opts` to disable the source. Blink is optional.
+### Render and preview
 
-## Tests
+Save the document first. Only one `q2` job can run at a time across Neovim. It runs independently of the interactive R session.
 
-Run from the repository root with `nvim -n --headless -u NONE -i NONE -l tests/run.lua`.
-Run `tests/math.lua` for delayed conversions and cleanup. Run `tests/benchmark.lua` to measure a single-line edit on synthetic documents of 1,000 to 10,000 lines. It reports medians over 15 runs after four warmups. Parsing and drawing use Neovim. The math refresh measurement simulates cached PNGs and image placement, excluding external conversion and terminal rendering.
-Run `tests/commands.lua` the same way to check R command delegation and buffer scope.
-Run `tests/cell.lua` for parsing and `tests/execution.lua` for queue validation with a sibling arf.nvim checkout.
-Run `tests/editing.lua` for cell commands and the picker. Run `tests/insert.lua` the same way to check numbering and immediate code entry.
-Run `tests/completion.lua` the same way for option suggestions. For the live menu test with blink.cmp installed under lazy.nvim, use `nvim -n --headless -u NONE -i NONE -c 'luafile tests/blink.lua'`.
-Use the same command with `tests/display.lua` for Snacks (installed under lazy.nvim with a simulated terminal) and `tests/integration.lua` for local arf, q2 and math tools. Both expect arf.nvim in the parent directory. Integration runs preview locally without opening a browser and exercises knitr when available.
+- `:QuarfRender` uses the document or project format. `:QuarfRender html` overrides it for one run.
+- `:QuarfPreview` starts a live preview. `:QuarfLog` opens the latest job log.
+- `:QuarfStop` stops the active `q2` job and leaves R running.
+
+## Suggested keymaps
+
+No keys are mapped by default. Add this `keys` field alongside `opts` in the lazy.nvim specification.
+
+```lua
+keys = {
+  { "<LocalLeader>r", "<Cmd>QuarfRun<CR>", ft = "quarto" },
+  { "<LocalLeader>r", ":QuarfRun<CR>", mode = "x", ft = "quarto" },
+  { "<LocalLeader>n", "<Cmd>QuarfRunNext<CR>", ft = "quarto" },
+  { "<LocalLeader>R", "<Cmd>QuarfRunAll<CR>", ft = "quarto" },
+  { "<LocalLeader>a", "<Cmd>QuarfInsertCell<CR>", ft = "quarto" },
+  { "<LocalLeader>f", "<Cmd>QuarfListCells<CR>", ft = "quarto" },
+  { "<LocalLeader>i", "<Cmd>QuarfInterrupt<CR>", ft = "quarto" },
+  { "<LocalLeader>?", "<Cmd>QuarfHelp<CR>", ft = "quarto" },
+},
+```
+
+## Configuration
+
+These are the defaults. Override individual fields in lazy.nvim’s `opts` or pass a table to `require("quarf").setup()`.
+
+```lua
+opts = {
+  cmd = "q2",
+  cell = { label = "cell-%03d" },
+  inline = { border = "none" },
+  completion = { enabled = true },
+  math = true,
+  delay = 350,
+  math_size = { max_width = 100, max_height = 30 },
+  pandoc = nil,
+}
+```
+
+- `cell.label` uses the highest matching R cell number plus one. The default starts at `cell-001` and continues beyond `cell-999`. Use `"fig-%02d"` for `fig-01` or `false` to omit labels.
+- `inline.border` controls R output in Quarto buffers only. Choose `"none"`, `"line"`, `"rounded"`, `"single"`, or `"double"`.
+- `cmd` selects the Quarto 2 executable.
+
+### Cell option completion
+
+With blink.cmp, type `#| ` at the top of a closed R cell. Try `#| fig-` to filter keys or `#| echo: ` for values. Suggestions include examples and omit keys already set in the cell. Set `completion.enabled = false` to disable this source.
+
+### Math previews
+
+Display equations appear below the closing `$$`. Hover over inline math such as `$x^2$` to open a float. If conversion fails, **⚠ Outdated** marks the last successful preview until you fix or revert the formula.
+
+`delay` is the wait after an edit in milliseconds. `math_size` limits display equations in columns and rows independently of R plots. Set `pandoc` to an executable path to override discovery via `PATH` or Positron on macOS. Only formulas convertible to Typst are supported.
+
+### Highlight groups
+
+Override `QuarfCell`, `QuarfBorder`, `QuarfIcon`, `QuarfLabel`, `QuarfHeading`, or `QuarfOption` in your colorscheme. See `:help quarf-highlights` for defaults. A Nerd Font supplies the R icon.
+
+## License
+
+[MIT](LICENSE)

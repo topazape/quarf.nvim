@@ -1,34 +1,87 @@
 *quarf.txt*  Quarto 2 editing and interactive R cells
 
-SETUP                                                       *quarf*
+CONTENTS                                                            *quarf*
 
-Commands are local to quarto buffers. No default mappings are installed.
-See README.md for dependencies. Defaults >
-    require("quarf").setup({ cmd = "q2", math = true, delay = 350 })
-<
-Set pandoc to override the Pandoc executable. Delay is in milliseconds.
-Display math uses virtual lines. Inline math opens a float at the cursor.
-Previews require |arf.image|. Set math_size to limit display equations in
-screen cells independently of R plots. Defaults >
-    require("quarf").setup({ math_size = { max_width = 100, max_height = 30 } })
-<
-If conversion fails, the last successful preview stays visible. An Outdated
-warning appears on the source line until the formula is fixed or reverted.
-An inline warning closes with its float. No preview appears on first failure.
-Colors follow the current colorscheme unless you define the groups yourself.
-QuarfCell uses the DiagnosticInfo background or a 5% tint of its foreground
-over Normal. A transparent Normal background stays transparent.
-QuarfBorder and QuarfIcon use FloatBorder and DiagnosticInfo foregrounds.
-QuarfLabel and QuarfHeading link to Title. QuarfOption links to Comment.
+    Setup                       |quarf-setup|
+    Configuration               |quarf-config|
+    Editing                     |quarf-editing|
+    Cell option completion      |quarf-completion|
+    Interactive R               |quarf-run|
+    R commands                  |quarf-r|
+    Render and preview          |quarf-cli|
+    Math previews               |quarf-math|
+    Highlights                  |quarf-highlights|
 
-EDITING
+==============================================================================
+SETUP                                                          *quarf-setup*
+
+Use Neovim 0.12 or later. Open a .qmd file and check :set filetype? if the
+commands are missing. Commands are local to quarto buffers. No default keys
+are mapped. Editing and navigation do not require a running R session.
+
+With lazy.nvim, add this plugin specification >lua
+    return {
+      "topazape/quarf.nvim",
+      ft = "quarto",
+      dependencies = {
+        { "topazape/arf.nvim", opts = {} },
+        { "folke/snacks.nvim", opts = { image = { enabled = true } } },
+      },
+      opts = {},
+    }
+<
+Install external tools separately for the features you use.
+
+    Interactive R    R and the arf CLI 0.7.1+ on PATH, plus arf.nvim with
+                     range validation. See |arf.run_ranges()|.
+    Inline plots     Snacks images, ImageMagick and a compatible terminal.
+    Math previews    Pandoc 3, Typst, |arf.image|, Snacks images and a
+                     compatible terminal such as Kitty or Ghostty.
+    Render/preview   Quarto 2 CLI (q2). Install knitr and rmarkdown in the R
+                     library used by q2 to render R cells.
+    Completion       blink.cmp (optional). See |quarf-completion|.
+
+Try |:QuarfInsertCell|, type mean(c(2, 4, 6)), leave Insert mode, then run
+|:QuarfRun|. The output should include 4.
+
+==============================================================================
+CONFIGURATION                                                 *quarf-config*
+
+Set fields in lazy.nvim opts or call setup directly. Defaults >lua
+    require("quarf").setup({
+      cmd = "q2",
+      cell = { label = "cell-%03d" },
+      inline = { border = "none" },
+      completion = { enabled = true },
+      math = true,
+      delay = 350,
+      math_size = { max_width = 100, max_height = 30 },
+      pandoc = nil,
+    })
+<
+    cmd                 Executable name or path for |:QuarfRender| and
+                        |:QuarfPreview|.
+    cell.label          Label format or false. See |:QuarfInsertCell|.
+    inline.border       R result border in Quarto buffers. See |quarf-run|.
+    completion.enabled  Offer cell options with blink.cmp.
+    math                Enable block previews and inline floats.
+    delay               Milliseconds to wait after edits for math refresh.
+    math_size           Positive integer limits in columns (max_width) and
+                        rows (max_height) for display math only.
+    pandoc              Executable path or nil for automatic discovery.
+                        See |quarf-math|.
+
+==============================================================================
+EDITING                                                      *quarf-editing*
                                                         *:QuarfInsertCell*
-:QuarfInsertCell    Insert an R cell below this line or cell.
+:QuarfInsertCell    Insert an R cell below this line or cell. Replace an
+                    empty line outside a cell.
                     Start Insert mode on the empty code line. Edit the
                     generated label directly if needed.
                     Numbering starts at 1 and increments the largest matching
-                    R cell number in the buffer. Use one %d or a zero-padded
-                    integer format. Examples >
+                    R cell number in the buffer. Use one %d or %0Nd with
+                    width N from 1 to 99. Do not include spaces or other %
+                    characters. Examples >lua
     require("quarf").setup({ cell = { label = "cell-%03d" } }) -- default
     require("quarf").setup({ cell = { label = "fig-%02d" } })
     require("quarf").setup({ cell = { label = false } }) -- no label
@@ -38,7 +91,7 @@ EDITING
                                                         *:QuarfPrevCell*
 :QuarfPrevCell      Move to the previous R cell.
                                                         *:QuarfListCells*
-:QuarfListCells     Pick a cell by label and first code line with vim.ui.select.
+:QuarfListCells     Pick a cell by label and first line with vim.ui.select.
 
 Navigation skips options and leading blank lines. Empty cells use the first
 blank line after options or the opening fence if there is no such line.
@@ -49,23 +102,26 @@ blank line after options or the opening fence if there is no such line.
                                                         *:QuarfMergeCell*
 :QuarfMergeCell     Join the next R cell across blank lines only. Keep the
                     first cell's options and remove the second label. Other
-                    options in the second cell prevent merging.
+                    options in the second cell prevent merging, as does a
+                    line that would close the first fence prematurely.
                                                         *:QuarfDeleteCell*
 :QuarfDeleteCell    Delete the cell and at most one redundant blank line.
                                                         *:QuarfToggle*
 :QuarfToggle        Toggle decorations and math previews.
 
-CELL OPTION COMPLETION                                      *quarf-completion*
+==============================================================================
+CELL OPTION COMPLETION                                    *quarf-completion*
 
 With blink.cmp installed, type #| followed by a space at the top of a
 closed R cell. Use your Blink keys to select a key and view its example.
 Type fig- to filter figure options. After echo: and a space, choose true,
 false or fenced. Already configured keys are omitted from the list.
-To disable this optional source >
+To disable this optional source >lua
     require("quarf").setup({ completion = { enabled = false } })
 <
 
-INTERACTIVE R
+==============================================================================
+INTERACTIVE R                                                    *quarf-run*
                                                         *:QuarfRun*
 :[range]QuarfRun    Run the current cell or R lines in the given range.
                                                         *:QuarfRunNext*
@@ -78,17 +134,21 @@ INTERACTIVE R
 :QuarfRunAll        Run all R cells in document order.
 
 Only closed R cells containing code are submitted to |arf.run_ranges()|.
+Empty and comment-only cells are skipped. A line range is clipped to the
+interior of each R cell. Use :QuarfRun in Visual mode to run selected lines.
 RunAbove, RunBelow and RunAll skip cells with #| eval: false or a simple
 eval=FALSE fence option. Run, selected lines and RunNext ignore this flag.
 Queued ranges are checked against the current document before each send.
 An invalid cell or a newly disabled batch cell stops the remaining queue.
-Quarf sets inline.border to "none" for its own results. Override it with >
+Quarf sets inline.border to "none" for its own results. Override it with >lua
     require("quarf").setup({ inline = { border = "line" } })
 <
 Values are "none", "line", "rounded", "single", and "double".
-Requires arf.nvim with supports_range_validation (arf.nvim PR #38).
+Use an arf.nvim version with supports_range_validation. If validation is
+unavailable, update arf.nvim before submitting R cells.
 
-R COMMANDS
+==============================================================================
+R COMMANDS                                                         *quarf-r*
                                                         *:QuarfSummary*
 :QuarfSummary       Show base::summary() for the object under the cursor.
                                                         *:QuarfObjects*
@@ -111,7 +171,8 @@ R COMMANDS
                     in all buffers. External sessions are unaffected.
                     Use |:QuarfStop| for Render or Preview.
 
-QUARTO CLI
+==============================================================================
+RENDER AND PREVIEW                                               *quarf-cli*
                                                         *:QuarfRender*
 :QuarfRender [fmt]  Render the saved document, optionally passing --to fmt.
                                                         *:QuarfPreview*
@@ -121,6 +182,38 @@ QUARTO CLI
                                                         *:QuarfStop*
 :QuarfStop          Stop the active q2 job. The R session stays alive.
 
-Only one q2 job can run at a time.
+Save the file before rendering or previewing. The job runs in the document
+directory independently of the interactive R session. Only one q2 job can
+run at a time across all buffers. Use |:QuarfStopR| to end the R session.
+
+==============================================================================
+MATH PREVIEWS                                                   *quarf-math*
+
+Display math appears as virtual lines below the closing $$. Place the cursor
+on inline math such as $x^2$ to show a float. The source stays editable.
+Use |:QuarfToggle| to hide all decorations or set math = false to disable
+only math previews. See |quarf-config| for timing and size options.
+
+The pandoc setting takes precedence over PATH. On macOS the final fallback
+is the Pandoc bundled with Positron. Only formulas that Pandoc can convert
+to Typst are supported. Document-specific macros are unavailable.
+
+If conversion fails, the last successful image stays visible with an
+Outdated warning on the source line. Fix or revert the formula to clear it.
+An inline warning closes with its float. First-time failures show no image.
+
+==============================================================================
+HIGHLIGHTS                                                *quarf-highlights*
+
+Explicit highlight definitions take precedence. Defaults follow the active
+colorscheme. A Nerd Font supplies the R icon.
+
+    QuarfCell      DiagnosticInfo background, or a 5% tint of its foreground
+                   over Normal. Transparent backgrounds stay transparent.
+    QuarfBorder    FloatBorder foreground.
+    QuarfIcon      DiagnosticInfo foreground.
+    QuarfLabel     Links to Title.
+    QuarfHeading   Links to Title.
+    QuarfOption    Links to Comment.
 
  vim:tw=78:ts=8:noet:ft=help:norl:
