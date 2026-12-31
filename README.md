@@ -152,7 +152,7 @@ opts = {
 }
 ```
 
-- `cell.style` selects the cell decoration. Both styles right-align the label. `"classic"` (default) draws horizontal rules. `"minimal"` shades the whole cell without rules.
+- `cell.style` controls decorations for R cells and YAML front matter. `"classic"` (default) draws horizontal rules. `"minimal"` shades the whole block without rules. Both styles right-align the cell label or `YAML`.
 - `cell.label` uses the highest matching R cell number plus one. The default starts at `cell-001` and continues beyond `cell-999`. Use `"fig-%02d"` for `fig-01` or `false` to omit labels.
 - `inline.border` controls R output in Quarto buffers only. Choose `"none"`, `"line"`, `"rounded"`, `"single"`, or `"double"`.
 - `cmd` selects the Quarto 2 executable.

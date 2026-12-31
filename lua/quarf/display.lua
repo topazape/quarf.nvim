@@ -56,9 +56,9 @@ local function border_text(edge, width, style)
 	local fill = minimal and " " or "─"
 	local border = minimal and "QuarfCell" or "QuarfBorder"
 	local chunks = {}
-	if edge.open then
+	if edge.icon then
 		local prefix = fill .. " "
-		local icon = "󰟔 "
+		local icon = edge.icon .. " "
 		chunks = { { prefix, border }, { icon, minimal and { "QuarfCell", "QuarfIcon" } or "QuarfIcon" } }
 		width = width - vim.fn.strdisplaywidth(prefix .. icon)
 	end
@@ -128,12 +128,18 @@ function M.draw(buf, doc, style)
 		return
 	end
 	local edges, body, text = {}, {}, {}
-	for _, c in ipairs(doc.cells) do
-		edges[c.first - 1] = { open = true, label = c.label }
-		edges[c.last - 1] = {}
-		for row = c.first + 1, c.last - 1 do
+	local function block(first, last, icon, label)
+		edges[first - 1] = { icon = icon, label = label }
+		edges[last - 1] = {}
+		for row = first + 1, last - 1 do
 			body[row - 1] = true
 		end
+	end
+	if doc.yaml_end then
+		block(1, doc.yaml_end, "󰈙", "YAML")
+	end
+	for _, c in ipairs(doc.cells) do
+		block(c.first, c.last, "󰟔", c.label)
 		for row in pairs(c.options.rows) do
 			text[row - 1] = "QuarfOption"
 		end

@@ -122,6 +122,7 @@ function M.parse(lines)
 		if yaml then
 			doc.protected[row] = true
 			if row > 1 and (trim == "---" or trim == "...") then
+				doc.yaml_end = row
 				yaml = false
 			end
 		elseif comment then
