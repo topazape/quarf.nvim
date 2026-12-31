@@ -171,8 +171,11 @@ function M.perform(action, opts)
 		return warn("No R code in range")
 	end
 	local ok, arf = pcall(require, "arf")
-	if not ok or not arf.run_ranges or not arf.supports_range_validation then
-		return warn("Update arf.nvim for run_ranges() validation")
+	if not ok then
+		return warn("arf.nvim is required to run R cells")
+	end
+	if type(arf.run_ranges) ~= "function" or not arf.supports_range_validation then
+		return warn("Cannot validate R cell ranges")
 	end
 	local accepted = arf.run_ranges(buf, ranges, {
 		inline = quarf.config.inline,

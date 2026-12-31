@@ -9,18 +9,6 @@ local function current(buf, state)
 	return states[buf] == state and api.nvim_buf_is_loaded(buf) and state.tick == api.nvim_buf_get_changedtick(buf)
 end
 
--- Snacks can read PNG dimensions itself. Populate its identify cache for
--- Typst PNGs on machines without ImageMagick.
-local function prepare(path)
-	local image = require("snacks").image
-	if vim.fn.executable("magick") + vim.fn.executable("identify") == 0 then
-		local convert = image.convert.convert({ src = path })
-		local size = image.util.dim(path)
-		vim.fn.writefile({ ("PNG %dx%d 144x144"):format(size.width, size.height) }, convert:tmpfile("png.info"))
-	end
-	return image
-end
-
 local function release(item)
 	if item.image then
 		if item.backend then
@@ -104,7 +92,7 @@ function M.moved(buf)
 			if not current(buf, state) or state.request ~= match or api.nvim_get_current_buf() ~= buf then
 				return
 			end
-			if not path then
+			if not path or not pcall(state.backend.prepare, path, formula.PPI) then
 				if old then
 					old.warning = api.nvim_buf_set_extmark(
 						buf,
@@ -116,7 +104,7 @@ function M.moved(buf)
 				end
 				return
 			end
-			local image = prepare(path)
+			local image = require("snacks").image
 			local size = image.util.pixels_to_cells(image.util.dim(path))
 			M.close(buf)
 			local scratch = api.nvim_create_buf(false, true)
@@ -160,7 +148,11 @@ function M.refresh(buf, doc)
 	if not backend or not backend.available() then
 		return vim.notify_once("quarf: math preview requires arf.image and Snacks inline images", vim.log.levels.WARN)
 	end
+	if type(backend.prepare) ~= "function" then
+		return
+	end
 	local state = states[buf] or { items = {} }
+	state.backend = backend
 	states[buf] = state
 	state.tick = api.nvim_buf_get_changedtick(buf)
 	state.doc = doc
@@ -209,7 +201,7 @@ function M.refresh(buf, doc)
 			if not current(buf, state) or state.items ~= items then
 				return
 			end
-			if not path then
+			if not path or (path ~= item.path and not pcall(backend.prepare, path, formula.PPI)) then
 				if item.image then
 					item.stale = true
 					paint(buf, item)
@@ -220,7 +212,6 @@ function M.refresh(buf, doc)
 				if path == item.path then
 					paint(buf, item)
 				else
-					prepare(path)
 					release(item)
 					item.path = path
 					item.image = backend.new(buf, item.row - 1, path, function(grid)

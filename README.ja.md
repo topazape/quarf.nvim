@@ -2,27 +2,14 @@
 
 [English](README.md) | 日本語
 
-Neovim で Quarto 2 の文書を編集し、`.qmd` ファイルを開いたまま R セルを実行できます。
+Neovim で Quarto 文書（`.qmd`）の R セルを編集・実行し、結果をセルの下に表示します。
 
-- ラベル付きのセルを挿入、分割、結合し、ラベルやコードの先頭行から移動先を選べます。
-- 選択範囲やセルを実行し、同じ R セッションのオブジェクト、出力、プロットを確認できます。
-- 数式を確認しながら執筆し、保存した文書を `q2` でレンダリング、プレビューできます。
+## 最初の R セルを実行する
 
-## 必要な環境
+**Neovim 0.12 以降**で R セルを実行するには、次のツールとプラグインを用意します。
 
-セルの編集と移動には Neovim 0.12 以降とファイルタイプ `quarto` が必要です。使う機能に合わせて以下を追加してください。
-
-- **R の対話実行** — R と [arf CLI](https://github.com/eitsupi/arf) 0.7.1 以降をインストールし、`PATH` を通します。セッションを管理する [arf.nvim](https://github.com/topazape/arf.nvim) は `run_ranges()` の送信前検証に対応した版を使います。
-- **プロット表示** — [Snacks](https://github.com/folke/snacks.nvim) の画像機能を有効にし、ImageMagick と、Kitty や Ghostty などのインライン画像対応端末を使います。
-- **数式プレビュー** — Typst、`arf.image` 対応の arf.nvim、Snacks の画像機能、対応端末が必要です。使わない場合は `math = false` で無効にできます。
-- **レンダリングとプレビュー** — Quarto 2 CLI（`q2`）を使います。R セルを含む文書では、`q2` が使う R のライブラリに `knitr` と `rmarkdown` をインストールしてください。
-- **セルオプションの補完** — 候補を表示するには [blink.cmp](https://github.com/saghen/blink.cmp) を導入します。
-
-## インストール
-
-[lazy.nvim](https://github.com/folke/lazy.nvim) に以下のプラグイン設定を追加します。これで Neovim プラグインが入ります。外部ツールは別途インストールしてください。
-
-以下の `keys` は任意の設定例です。すべてのキーに共通の接頭辞 `<LocalLeader>q` を使います。`<LocalLeader>` の既定値は `\` です。`keys` を省略するとキーマップは設定されません。
+- **外部ツール**　[R](https://cran.r-project.org/) と [arf CLI](https://github.com/eitsupi/arf#installation) 0.7.1 以降をインストールして `PATH` を通します。macOS で R が入っていれば、`brew install arf` で CLI を追加できます。
+- **Neovim プラグイン**　以下の [lazy.nvim](https://github.com/folke/lazy.nvim) 設定で quarf.nvim と、R セッションを管理する [arf.nvim](https://github.com/topazape/arf.nvim) が入ります。
 
 ```lua
 return {
@@ -30,70 +17,42 @@ return {
   ft = "quarto",
   dependencies = {
     { "topazape/arf.nvim", opts = {} },
-    { "folke/snacks.nvim", opts = { image = { enabled = true } } },
   },
-  opts = {},
-  keys = {
-    -- R execution and session
-    { "<LocalLeader>qr", "<Cmd>QuarfRun<CR>", ft = "quarto", desc = "Run R cell" },
-    { "<LocalLeader>qr", ":QuarfRun<CR>", mode = "x", ft = "quarto", desc = "Run selected lines" },
-    { "<LocalLeader>qR", "<Cmd>QuarfRunAll<CR>", ft = "quarto", desc = "Run all R cells" },
-    { "<LocalLeader>qs", "<Cmd>QuarfStopR<CR>", ft = "quarto", desc = "Stop R session" },
-    { "<LocalLeader>qi", "<Cmd>QuarfInterrupt<CR>", ft = "quarto", desc = "Interrupt R" },
-
-    -- Results and plots
-    { "<LocalLeader>qy", "<Cmd>QuarfCopyPlot<CR>", ft = "quarto", desc = "Copy latest plot" },
-    { "<LocalLeader>qc", "<Cmd>QuarfClear<CR>", ft = "quarto", desc = "Clear results" },
-    { "<LocalLeader>qo", "<Cmd>QuarfOutput<CR>", ft = "quarto", desc = "Open saved output" },
-
-    -- Inspection and help
-    { "<LocalLeader>qK", "<Cmd>QuarfSummary<CR>", ft = "quarto", desc = "Inspect R object" },
-    { "<LocalLeader>ql", "<Cmd>QuarfObjects<CR>", ft = "quarto", desc = "List R objects" },
-    { "<LocalLeader>qh", "<Cmd>QuarfHelp<CR>", ft = "quarto", desc = "Open R help" },
-    { "<LocalLeader>qH", "<Cmd>QuarfHelpSearch<CR>", ft = "quarto", desc = "Search R help" },
-
-    -- Cell execution
-    { "<LocalLeader>qn", "<Cmd>QuarfRunNext<CR>", ft = "quarto", desc = "Run cell and move to next" },
-    { "<LocalLeader>qu", "<Cmd>QuarfRunAbove<CR>", ft = "quarto", desc = "Run cells above" },
-    { "<LocalLeader>qb", "<Cmd>QuarfRunBelow<CR>", ft = "quarto", desc = "Run cells below" },
-
-    -- Cell navigation
-    { "<LocalLeader>qj", "<Cmd>QuarfNextCell<CR>", ft = "quarto", desc = "Next cell" },
-    { "<LocalLeader>qk", "<Cmd>QuarfPrevCell<CR>", ft = "quarto", desc = "Previous cell" },
-    { "<LocalLeader>qf", "<Cmd>QuarfListCells<CR>", ft = "quarto", desc = "List cells" },
-
-    -- Cell editing
-    { "<LocalLeader>qa", "<Cmd>QuarfInsertCell<CR>", ft = "quarto", desc = "Insert cell" },
-    { "<LocalLeader>qd", "<Cmd>QuarfDeleteCell<CR>", ft = "quarto", desc = "Delete cell" },
-    { "<LocalLeader>qS", "<Cmd>QuarfSplitCell<CR>", ft = "quarto", desc = "Split cell" },
-    { "<LocalLeader>qm", "<Cmd>QuarfMergeCell<CR>", ft = "quarto", desc = "Merge cells" },
-
-    -- Quarto
-    { "<LocalLeader>qv", "<Cmd>QuarfRender<CR>", ft = "quarto", desc = "Render document" },
-    { "<LocalLeader>qp", "<Cmd>QuarfPreview<CR>", ft = "quarto", desc = "Preview document" },
-    { "<LocalLeader>qP", "<Cmd>QuarfStop<CR>", ft = "quarto", desc = "Stop Quarto process" },
-    { "<LocalLeader>qL", "<Cmd>QuarfLog<CR>", ft = "quarto", desc = "Open Quarto log" },
-    { "<LocalLeader>qt", "<Cmd>QuarfToggle<CR>", ft = "quarto", desc = "Toggle decorations" },
-  },
+  opts = { math = false },
 }
 ```
 
-## 最初のセルを実行する
+1. Neovim を再起動し、`:edit demo.qmd` でファイルを開きます。
+2. `:QuarfInsertCell` で R セルを挿入し、`mean(c(2, 4, 6))` と入力します。
+3. `Esc` を押し、その行で `:QuarfRun` を実行します。セルの下に **`[1] 4`** と表示されれば成功です。
 
-`.qmd` ファイルを開き、次のセルを貼り付けます。
+R の実行とテキスト表示に Quarto CLI や Typst は不要です。セルの編集と移動だけなら、上の設定から `dependencies` を省けます。R と arf CLI も不要です。
 
-````markdown
-```{r}
-#| label: example
-x <- c(2, 4, 6)
-mean(x)
+## 機能別の追加インストール
+
+| 使いたい機能 | 追加するもの | 試し方 |
+| --- | --- | --- |
+| R プロットをセルの下に表示 | Snacks の画像機能、対応端末 | R セルで `plot(1:5)` を実行 |
+| 数式を編集中にプレビュー | Snacks の画像機能、対応端末、[Typst CLI](https://github.com/typst/typst#installation) | 上の `math` を `true` に変更し、本文の `$x^2$` にカーソルを合わせる |
+| 文書をレンダリング・プレビュー | [Quarto 2 CLI](https://github.com/quarto-dev/q2#installing)（`q2`）。R セルを含む場合は `rmarkdown` も必要 | 保存して `:QuarfRender` または `:QuarfPreview` |
+| セルオプションを補完 | [blink.cmp](https://github.com/saghen/blink.cmp) | セル先頭で `#\| fig-` と入力 |
+
+### プロットと数式を表示する
+
+どちらの機能にも arf.nvim と、Kitty や Ghostty などの対応端末が必要です。上の `dependencies` にある arf.nvim の下に次の行を追加します。すでに [snacks.nvim](https://github.com/folke/snacks.nvim) を使っている場合は、既存の設定で `image` を有効にします。
+
+```lua
+{ "folke/snacks.nvim", opts = { image = { enabled = true } } },
 ```
-````
 
-1. `mean(x)` の行で `\qr`（`:QuarfRun`）を押すと、結果に `4` が表示されます。Visual モードでも `\qr` で選択行を実行できます。
-2. `x` にカーソルを合わせて `\qK`（`:QuarfSummary`）を押すと、オブジェクトの要約を確認できます。
-3. `\qa`（`:QuarfInsertCell`）でラベル付きのセルを追加し、挿入モードで入力を始められます。
-4. ファイルを保存して `\qp`（`:QuarfPreview`）でプレビューを開きます。終了するには `\qP`（`:QuarfStop`）を押します。
+### R セルを含む文書を出力する
+
+`q2` が使う R で `install.packages("rmarkdown")` を実行します。依存パッケージの `knitr`（1.44 以降が必要）も入ります。[Quarto 2 の R 環境設定](https://github.com/quarto-dev/q2/blob/main/docs/guides/authoring/knitr.qmd#installation)も参照してください。
+
+### うまく動かないとき
+
+- コマンドが見つからない場合は、`.qmd` 内で `:set filetype?` が `filetype=quarto` を返すか確認します。
+- R が起動しない場合は、Neovim 内で `:!R --version` と `:!arf --version` を確認します。
 
 ## コマンド
 
@@ -184,6 +143,60 @@ $ bar(x) = 1/n sum_(i=1)^n x_i $
 ### ハイライトグループ
 
 `QuarfCell`、`QuarfBorder`、`QuarfIcon`、`QuarfLabel`、`QuarfHeading`、`QuarfOption` をカラースキームで変更できます。既定の配色は `:help quarf-highlights` を参照してください。R アイコンには Nerd Font を推奨します。
+
+## キーマップ（任意）
+
+既定のキーマップはありません。以下の `keys` を冒頭の設定で `opts` と同じ階層に追加すると、`\qr` で実行、`\qa` でセルを挿入できます。`<LocalLeader>` の既定値は `\` です。
+
+<details>
+<summary>lazy.nvim 用のキーマップ例を表示</summary>
+
+```lua
+keys = {
+  -- R execution and session
+  { "<LocalLeader>qr", "<Cmd>QuarfRun<CR>", ft = "quarto", desc = "Run R cell" },
+  { "<LocalLeader>qr", ":QuarfRun<CR>", mode = "x", ft = "quarto", desc = "Run selected lines" },
+  { "<LocalLeader>qR", "<Cmd>QuarfRunAll<CR>", ft = "quarto", desc = "Run all R cells" },
+  { "<LocalLeader>qs", "<Cmd>QuarfStopR<CR>", ft = "quarto", desc = "Stop R session" },
+  { "<LocalLeader>qi", "<Cmd>QuarfInterrupt<CR>", ft = "quarto", desc = "Interrupt R" },
+
+  -- Results and plots
+  { "<LocalLeader>qy", "<Cmd>QuarfCopyPlot<CR>", ft = "quarto", desc = "Copy latest plot" },
+  { "<LocalLeader>qc", "<Cmd>QuarfClear<CR>", ft = "quarto", desc = "Clear results" },
+  { "<LocalLeader>qo", "<Cmd>QuarfOutput<CR>", ft = "quarto", desc = "Open saved output" },
+
+  -- Inspection and help
+  { "<LocalLeader>qK", "<Cmd>QuarfSummary<CR>", ft = "quarto", desc = "Inspect R object" },
+  { "<LocalLeader>ql", "<Cmd>QuarfObjects<CR>", ft = "quarto", desc = "List R objects" },
+  { "<LocalLeader>qh", "<Cmd>QuarfHelp<CR>", ft = "quarto", desc = "Open R help" },
+  { "<LocalLeader>qH", "<Cmd>QuarfHelpSearch<CR>", ft = "quarto", desc = "Search R help" },
+
+  -- Cell execution
+  { "<LocalLeader>qn", "<Cmd>QuarfRunNext<CR>", ft = "quarto", desc = "Run cell and move to next" },
+  { "<LocalLeader>qu", "<Cmd>QuarfRunAbove<CR>", ft = "quarto", desc = "Run cells above" },
+  { "<LocalLeader>qb", "<Cmd>QuarfRunBelow<CR>", ft = "quarto", desc = "Run cells below" },
+
+  -- Cell navigation
+  { "<LocalLeader>qj", "<Cmd>QuarfNextCell<CR>", ft = "quarto", desc = "Next cell" },
+  { "<LocalLeader>qk", "<Cmd>QuarfPrevCell<CR>", ft = "quarto", desc = "Previous cell" },
+  { "<LocalLeader>qf", "<Cmd>QuarfListCells<CR>", ft = "quarto", desc = "List cells" },
+
+  -- Cell editing
+  { "<LocalLeader>qa", "<Cmd>QuarfInsertCell<CR>", ft = "quarto", desc = "Insert cell" },
+  { "<LocalLeader>qd", "<Cmd>QuarfDeleteCell<CR>", ft = "quarto", desc = "Delete cell" },
+  { "<LocalLeader>qS", "<Cmd>QuarfSplitCell<CR>", ft = "quarto", desc = "Split cell" },
+  { "<LocalLeader>qm", "<Cmd>QuarfMergeCell<CR>", ft = "quarto", desc = "Merge cells" },
+
+  -- Quarto
+  { "<LocalLeader>qv", "<Cmd>QuarfRender<CR>", ft = "quarto", desc = "Render document" },
+  { "<LocalLeader>qp", "<Cmd>QuarfPreview<CR>", ft = "quarto", desc = "Preview document" },
+  { "<LocalLeader>qP", "<Cmd>QuarfStop<CR>", ft = "quarto", desc = "Stop Quarto process" },
+  { "<LocalLeader>qL", "<Cmd>QuarfLog<CR>", ft = "quarto", desc = "Open Quarto log" },
+  { "<LocalLeader>qt", "<Cmd>QuarfToggle<CR>", ft = "quarto", desc = "Toggle decorations" },
+},
+```
+
+</details>
 
 ## ライセンス
 

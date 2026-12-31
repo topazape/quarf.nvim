@@ -12,14 +12,19 @@ end
 formula.png = function(block, cb)
 	table.insert(pending, { tex = block.source, kind = block.kind, cb = cb })
 end
-vim.fn.executable = function()
-	return 1
-end
-package.loaded.snacks = { image = {} }
+local prepared = {}
+local fail_path
 package.loaded.arf = {
 	image = {
 		available = formula.available,
+		prepare = function(path, dpi)
+			if path == fail_path then
+				error("metadata cache unavailable")
+			end
+			prepared[path] = dpi
+		end,
 		new = function(_, _, path, cb)
+			assert(prepared[path] == 144, "prepare the block at the Typst resolution before placement")
 			table.insert(created, path)
 			cb({ { { path } } })
 			return path
@@ -44,10 +49,21 @@ local function finish(tex, path)
 	job.cb(path)
 end
 api.nvim_buf_set_lines(buf, 0, -1, false, { "$$", "x", "$$", "text" })
+local backend = package.loaded.arf.image
+local prepare, notify = backend.prepare, vim.notify_once
+local warning
+backend.prepare = nil
+vim.notify_once = function(message)
+	warning = message
+end
+refresh()
+backend.prepare, vim.notify_once = prepare, notify
+assert(#pending == 0 and not warning, "skip unsupported previews silently")
 refresh()
 change("y")
 finish("x", "late")
 assert(#created == 0, "a response before the next refresh must still check changedtick")
+assert(not prepared.late, "ignore stale images before preparing metadata")
 refresh()
 finish("y", "good")
 refresh()
@@ -87,6 +103,23 @@ refresh()
 finish("$ (x $", nil)
 local stale = api.nvim_buf_get_extmarks(buf, ns, 0, -1, { details = true })[1]
 assert(stale[4].virt_text and stale[4].virt_lines[1][1][1] == "native")
+change("$ x $")
+refresh()
+assert(not api.nvim_buf_get_extmarks(buf, ns, 0, -1, { details = true })[1][4].virt_text)
+change("$ y $")
+api.nvim_buf_set_lines(buf, -1, -1, false, { "$$z$$" })
+refresh()
+fail_path = "replacement"
+finish("$ y $", "replacement")
+finish("z", "later")
+stale = api.nvim_buf_get_extmarks(buf, ns, 0, -1, { details = true })[1]
+assert(stale[4].virt_text and stale[4].virt_lines[1][1][1] == "native")
+assert(created[#created] == "later" and closed[#closed] ~= "native")
+fail_path = nil
+refresh()
+finish("$ y $", "replacement")
+assert(created[#created] == "replacement" and closed[#closed] == "native" and #pending == 0)
+assert(not api.nvim_buf_get_extmarks(buf, ns, 0, -1, { details = true })[1][4].virt_text)
 mathview.clear(buf)
 api.nvim_buf_set_lines(buf, 0, -1, false, { "intro", "$a$ and $b$", "end" })
 api.nvim_win_set_cursor(0, { 2, 9 })
@@ -105,6 +138,46 @@ mathview.moved(buf)
 assert(vim.wait(1000, function()
 	return #pending == 1
 end))
-finish("a", nil)
+local hovered, hover_buf
+package.loaded.snacks = {
+	image = {
+		util = {
+			dim = function()
+				return { width = 96, height = 48 }
+			end,
+			pixels_to_cells = function()
+				return { width = 8, height = 2 }
+			end,
+		},
+		placement = {
+			new = function(scratch, path)
+				assert(prepared[path] == 144, "prepare the hover at the Typst resolution before placement")
+				hover_buf = scratch
+				hovered = path
+				return { close = function() end }
+			end,
+		},
+	},
+}
+finish("a", "hover")
+assert(hovered == "hover")
+local hover_win = vim.fn.bufwinid(hover_buf)
+local function refresh_hover()
+	refresh()
+	assert(vim.wait(1000, function()
+		return #pending == 1
+	end))
+end
+api.nvim_buf_set_text(buf, 1, 1, 1, 2, { "c" })
+fail_path = "new-hover"
+refresh_hover()
+finish("c", "new-hover")
+assert(api.nvim_win_is_valid(hover_win) and hovered == "hover")
+assert(api.nvim_buf_get_extmarks(buf, ns, 0, -1, { details = true })[1][4].virt_text)
+fail_path = nil
+refresh_hover()
+finish("c", "new-hover")
+assert(hovered == "new-hover" and not api.nvim_win_is_valid(hover_win))
+assert(#api.nvim_buf_get_extmarks(buf, ns, 0, -1, {}) == 0)
 mathview.clear(buf)
 print("math callback validation, reuse and cleanup OK")

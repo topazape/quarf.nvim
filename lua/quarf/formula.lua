@@ -1,4 +1,4 @@
-local M = {}
+local M = { PPI = 144 }
 local cache = {}
 local pending = {}
 
@@ -42,7 +42,7 @@ function M.png(block, callback)
 		.. ")\n"
 		.. equation(block)
 	vim.system(
-		{ "typst", "compile", "--format", "png", "--ppi", "144", "-", file },
+		{ "typst", "compile", "--format", "png", "--ppi", tostring(M.PPI), "-", file },
 		{ cwd = vim.fs.dirname(file), stdin = source, timeout = 15000 },
 		vim.schedule_wrap(function(result)
 			finish(result.code == 0 and file or nil)

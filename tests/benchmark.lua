@@ -7,14 +7,11 @@ local mathview = require("quarf.math")
 local buf = api.nvim_get_current_buf()
 -- Model warm, asynchronous PNG cache hits. Keep real buffer and extmark costs.
 local calls = 0
-package.loaded.snacks = { image = {} }
-vim.fn.executable = function()
-	return 1
-end
 local images = {
 	available = function()
 		return true
 	end,
+	prepare = function() end,
 	new = function(_, _, _, cb)
 		cb({ { { "image" } } })
 		return { close = function() end }
