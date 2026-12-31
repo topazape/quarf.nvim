@@ -14,7 +14,7 @@ Cell editing and navigation require Neovim 0.12+ with the `quarto` filetype. Add
 
 - **Interactive R** — Install R and the [arf CLI](https://github.com/eitsupi/arf) 0.7.1+ on your `PATH`. The [arf.nvim](https://github.com/topazape/arf.nvim) plugin manages the session. Use a version with `run_ranges()` validation.
 - **Plots** — Enable [Snacks](https://github.com/folke/snacks.nvim) images, install ImageMagick, and use an inline-image terminal such as Kitty or Ghostty.
-- **Math previews** — Use Pandoc 3, Typst, arf.nvim with `arf.image`, Snacks images, and a compatible terminal. Set `math = false` to disable previews.
+- **Math previews** — Use Typst, arf.nvim with `arf.image`, Snacks images, and a compatible terminal. Set `math = false` to disable previews.
 - **Render and preview** — Install the Quarto 2 CLI (`q2`). To render R cells, install `knitr` and `rmarkdown` in the R library used by `q2`.
 - **Cell option completion** — Install [blink.cmp](https://github.com/saghen/blink.cmp) if you want suggestions.
 
@@ -149,7 +149,6 @@ opts = {
   math = true,
   delay = 350,
   math_size = { max_width = 100, max_height = 30 },
-  pandoc = nil,
 }
 ```
 
@@ -165,7 +164,21 @@ With blink.cmp, type `#| ` at the top of a closed R cell. Try `#| fig-` to filte
 
 Display equations appear below the closing `$$`. Hover over inline math such as `$x^2$` to open a float. If conversion fails, **⚠ Outdated** marks the last successful preview until you fix or revert the formula.
 
-`delay` is the wait after an edit in milliseconds. `math_size` limits display equations in columns and rows independently of R plots. Set `pandoc` to an executable path to override discovery via `PATH` or Positron on macOS. Only formulas convertible to Typst are supported.
+`delay` is the wait after an edit in milliseconds. `math_size` limits display equations in columns and rows independently of R plots.
+
+Install the Typst CLI (`brew install typst` on macOS). For LaTeX math, Typst automatically downloads [MiTeX 0.2.8](https://typst.app/universe/package/mitex/) on first use. Subsequent previews use the local cache and work offline.
+
+````markdown
+$$
+\bar{x} = \frac{1}{n}\sum_{i=1}^{n} x_i
+$$
+
+```{=typst}
+$ bar(x) = 1/n sum_(i=1)^n x_i $
+```
+````
+
+A raw `{=typst}` block previews directly below its closing fence if it contains a single `$...$` equation without `#` code. Each preview is independent of document macros. For PDF output with raw Typst, use `format: typst`. HTML and LaTeX output omit raw Typst blocks.
 
 ### Highlight groups
 

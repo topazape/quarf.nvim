@@ -14,7 +14,7 @@ Neovim で Quarto 2 の文書を編集し、`.qmd` ファイルを開いたま�
 
 - **R の対話実行** — R と [arf CLI](https://github.com/eitsupi/arf) 0.7.1 以降をインストールし、`PATH` を通します。セッションを管理する [arf.nvim](https://github.com/topazape/arf.nvim) は `run_ranges()` の送信前検証に対応した版を使います。
 - **プロット表示** — [Snacks](https://github.com/folke/snacks.nvim) の画像機能を有効にし、ImageMagick と、Kitty や Ghostty などのインライン画像対応端末を使います。
-- **数式プレビュー** — Pandoc 3、Typst、`arf.image` 対応の arf.nvim、Snacks の画像機能、対応端末が必要です。使わない場合は `math = false` で無効にできます。
+- **数式プレビュー** — Typst、`arf.image` 対応の arf.nvim、Snacks の画像機能、対応端末が必要です。使わない場合は `math = false` で無効にできます。
 - **レンダリングとプレビュー** — Quarto 2 CLI（`q2`）を使います。R セルを含む文書では、`q2` が使う R のライブラリに `knitr` と `rmarkdown` をインストールしてください。
 - **セルオプションの補完** — 候補を表示するには [blink.cmp](https://github.com/saghen/blink.cmp) を導入します。
 
@@ -149,7 +149,6 @@ opts = {
   math = true,
   delay = 350,
   math_size = { max_width = 100, max_height = 30 },
-  pandoc = nil,
 }
 ```
 
@@ -165,7 +164,21 @@ blink.cmp を導入し、閉じた R セルの先頭で `#|` の後にスペー�
 
 ブロック数式は閉じる `$$` の下に表示します。`$x^2$` などのインライン数式はカーソルを合わせるとフロートで開きます。変換に失敗すると、前回の画像に **⚠ Outdated** の警告が付きます。修正するか元の式に戻すと警告が消えます。
 
-`delay` は編集後の待ち時間（ミリ秒）です。`math_size` で R プロットとは別にブロック数式の表示上限を桁数と行数で指定します。`pandoc` を指定しない場合は `PATH`、macOS ではさらに Positron 同梱版を探します。Typst に変換できる数式が対象です。
+`delay` は編集後の待ち時間（ミリ秒）です。`math_size` で R プロットとは別にブロック数式の表示上限を桁数と行数で指定します。
+
+Typst CLI をインストールしてください（macOS では `brew install typst`）。LaTeX 数式の初回プレビュー時に Typst が [MiTeX 0.2.8](https://typst.app/universe/package/mitex/) を自動取得します。以降はキャッシュを使ってオフラインでも表示できます。
+
+````markdown
+$$
+\bar{x} = \frac{1}{n}\sum_{i=1}^{n} x_i
+$$
+
+```{=typst}
+$ bar(x) = 1/n sum_(i=1)^n x_i $
+```
+````
+
+`{=typst}` ブロックには `#` を含まない `$...$` の数式を1つだけ書くと、閉じフェンスの下に表示されます。各数式は独立して描画され、文書内で定義したマクロは使えません。Raw Typst を PDF に含めるには `format: typst` を指定してください。HTML や LaTeX 経由の PDF には含まれません。
 
 ### ハイライトグループ
 

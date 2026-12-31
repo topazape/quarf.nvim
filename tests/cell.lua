@@ -1,6 +1,17 @@
 vim.opt.rtp:prepend(vim.fn.getcwd())
 local cell = require("quarf.cell")
 
+local native = cell.parse({ "```{=typst}", "$", "  bar(x)", "$", "```" })
+assert(#native.inline == 0 and #native.cells == 0 and #native.blocks == 1)
+assert(native.blocks[1].kind == "typst" and native.blocks[1].row == 5)
+assert(native.blocks[1].source == "$\n  bar(x)\n$")
+for _, body in ipairs({ "#let x = 1", '$ #read("file") $', "$ x $ $ y $", "$ $", "$ x", "text $ x $" }) do
+	local parsed = cell.parse({ "```{=typst}", body, "```" })
+	assert(#parsed.blocks == 0 and #parsed.inline == 0)
+end
+assert(#cell.parse({ "```{=typst}", "$ x $" }).blocks == 0)
+assert(#cell.parse({ "```typst", "$ x $", "```" }).blocks == 0)
+
 local doc = cell.parse({
 	"```{r}",
 	"#| label: 'cell-001' # original",
@@ -51,7 +62,7 @@ local recovered = cell.parse({
 	"y",
 	"$$ {#eq-y}",
 })
-assert(#recovered.cells == 1 and #recovered.blocks == 1 and recovered.blocks[1].tex == "y")
+assert(#recovered.cells == 1 and #recovered.blocks == 1 and recovered.blocks[1].source == "y")
 assert(#cell.parse({ "$$", "<!--", "```{r}", "x", "```", "-->" }).cells == 0)
 assert(#cell.parse({ "$$", "~~~~md", "```{r}", "x", "```", "~~~~" }).cells == 0)
 print("cell structure and math recovery OK")

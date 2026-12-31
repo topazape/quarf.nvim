@@ -19,7 +19,13 @@ local function inline_math(line, row, out)
 			if ch == "$" and not ticks then
 				local next_char = line:sub(i + 1, i + 1)
 				if start and i > start + 1 and not line:sub(i - 1, i - 1):match("%s") and not next_char:match("%d") then
-					table.insert(out, { row = row, left = start - 1, right = i - 1, tex = line:sub(start + 1, i - 1) })
+					table.insert(out, {
+						row = row,
+						left = start - 1,
+						right = i - 1,
+						kind = "inline",
+						source = line:sub(start + 1, i - 1),
+					})
 					start = nil
 				elseif not start and next_char:match("%S") then
 					start = i
@@ -39,7 +45,7 @@ end
 
 -- Only a bare first field is a positional knitr label.
 local function open_fence(mark, info, row)
-	local c = { first = row, mark = mark }
+	local c = { first = row, mark = mark, typst = info == "{=typst}" }
 	local tail = info:match("^{%s*[rR](.-)}$")
 	if not tail or (tail ~= "" and not tail:match("^[%s,]")) then
 		return c
@@ -129,6 +135,13 @@ function M.parse(lines)
 				fence.last = row
 				if fence.r then
 					table.insert(doc.cells, fence)
+				elseif fence.typst then
+					-- Only a single equation, never surrounding markup or embedded code.
+					local source = vim.trim(table.concat(lines, "\n", fence.first + 1, row - 1))
+					local body = source:match("^%$([^$#]+)%$$")
+					if body and body:find("%S") then
+						table.insert(doc.blocks, { row = row, kind = "typst", source = source })
+					end
 				end
 				fence = nil
 			elseif fence.r then
@@ -148,14 +161,17 @@ function M.parse(lines)
 			elseif math_start then
 				doc.protected[row] = true
 				if trim == "$$" or trim:match("^%$%$%s*{#.-}$") then
-					table.insert(doc.blocks, { row = row, tex = table.concat(lines, "\n", math_start + 1, row - 1) })
+					table.insert(
+						doc.blocks,
+						{ row = row, kind = "latex", source = table.concat(lines, "\n", math_start + 1, row - 1) }
+					)
 					math_start = nil
 				end
 			elseif trim == "$$" then
 				math_start = row
 				doc.protected[row] = true
 			elseif trim:match("^%$%$.+%$%$") then
-				table.insert(doc.blocks, { row = row, tex = trim:match("^%$%$(.-)%$%$") })
+				table.insert(doc.blocks, { row = row, kind = "latex", source = trim:match("^%$%$(.-)%$%$") })
 			else
 				if line:match("^#+%s") then
 					table.insert(doc.headings, row)

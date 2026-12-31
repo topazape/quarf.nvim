@@ -4,15 +4,30 @@ vim.opt.rtp:append(vim.fn.getcwd() .. "/../arf.nvim")
 vim.cmd("runtime plugin/quarf.lua")
 local formula = require("quarf.formula")
 assert(formula.available())
-local png, done
-formula.png([[\hat{\beta}=(X^\top X)^{-1} X^\top y]], function(p)
-	png = p
-	done = true
-end)
-assert(vim.wait(12000, function()
-	return done
-end) and png, "PNG failed")
-assert(vim.fn.readblob(png, 0, 4) == "\137PNG")
+local function render(block)
+	local png, done
+	formula.png(block, function(p)
+		png, done = p, true
+	end)
+	assert(vim.wait(17000, function()
+		return done
+	end) and png, "PNG failed: " .. block.source)
+	assert(vim.fn.readblob(png, 0, 4) == "\137PNG")
+	return png
+end
+local doc = require("quarf.cell").parse({
+	[[$\hat{\beta}=(X^\top X)^{-1} X^\top y$]],
+	"$$",
+	[[\hat{\beta}=(X^\top X)^{-1} X^\top y]],
+	"$$",
+	"```{=typst}",
+	"$ bar(x) = 1/n sum_(i=1)^n x_i $",
+	"```",
+})
+local png = render(doc.blocks[1])
+assert(render(doc.blocks[1]) == png)
+assert(render(doc.inline[1]) ~= png)
+assert(render(doc.blocks[2]) ~= png)
 print("math PNG OK")
 local root = vim.fn.tempname()
 vim.fn.mkdir(root, "p")

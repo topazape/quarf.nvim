@@ -84,7 +84,7 @@ function M.moved(buf)
 		M.close(buf)
 		old = nil
 	end
-	if old and old.tex == match.tex and old.background == vim.o.background then
+	if old and old.source == match.source and old.background == vim.o.background then
 		if old.warning then
 			api.nvim_buf_del_extmark(buf, ns, old.warning)
 			old.warning = nil
@@ -96,7 +96,7 @@ function M.moved(buf)
 		if not current(buf, state) or state.request ~= match then
 			return
 		end
-		formula.png(match.tex, function(path)
+		formula.png(match, function(path)
 			if not current(buf, state) or state.request ~= match or api.nvim_get_current_buf() ~= buf then
 				return
 			end
@@ -117,7 +117,7 @@ function M.moved(buf)
 			M.close(buf)
 			local scratch = api.nvim_create_buf(false, true)
 			vim.bo[scratch].bufhidden = "wipe"
-			local hover = { row = match.row, left = match.left, tex = match.tex, background = vim.o.background }
+			local hover = { row = match.row, left = match.left, source = match.source, background = vim.o.background }
 			hover.win = api.nvim_open_win(scratch, false, {
 				relative = "cursor",
 				row = 1,
@@ -149,7 +149,7 @@ function M.refresh(buf, doc)
 		return M.clear(buf)
 	end
 	if not formula.available() then
-		return vim.notify_once("quarf: math preview requires Pandoc 3 and Typst", vim.log.levels.WARN)
+		return vim.notify_once("quarf: math preview requires Typst", vim.log.levels.WARN)
 	end
 	local ok, arf = pcall(require, "arf")
 	local backend = ok and arf.image
@@ -181,8 +181,8 @@ function M.refresh(buf, doc)
 		end
 		item.row = block.row
 		items[item.id] = item
-		if item.tex ~= block.tex or item.background ~= background then
-			pending[#pending + 1] = { item = item, tex = block.tex }
+		if item.source ~= block.source or item.kind ~= block.kind or item.background ~= background then
+			pending[#pending + 1] = { item = item, block = block }
 		elseif item.stale then
 			item.stale = false
 			paint(buf, item)
@@ -201,7 +201,7 @@ function M.refresh(buf, doc)
 			return
 		end
 		local item = job.item
-		formula.png(job.tex, function(path)
+		formula.png(job.block, function(path)
 			if not current(buf, state) or state.items ~= items then
 				return
 			end
@@ -211,7 +211,8 @@ function M.refresh(buf, doc)
 					paint(buf, item)
 				end
 			else
-				item.tex, item.background, item.stale = job.tex, background, false
+				item.source, item.kind = job.block.source, job.block.kind
+				item.background, item.stale = background, false
 				if path == item.path then
 					paint(buf, item)
 				else
