@@ -30,10 +30,21 @@ EDITING
 :QuarfNextCell      Move to the next R cell.
                                                         *:QuarfPrevCell*
 :QuarfPrevCell      Move to the previous R cell.
+                                                        *:QuarfListCells*
+:QuarfListCells     Pick a cell by label and first code line with vim.ui.select.
+
+Navigation skips options and leading blank lines. Empty cells use the first
+blank line after options or the opening fence if there is no such line.
                                                         *:QuarfSplitCell*
-:QuarfSplitCell     Split immediately before the current code line.
+:QuarfSplitCell     Split before the current line in the code body.
+                    Keep options on the first cell. Use cell.label for the
+                    second. Refuse to promote a #| comment to an option.
+                                                        *:QuarfMergeCell*
+:QuarfMergeCell     Join the next R cell across blank lines only. Keep the
+                    first cell's options and remove the second label. Other
+                    options in the second cell prevent merging.
                                                         *:QuarfDeleteCell*
-:QuarfDeleteCell    Delete the cell including its fences.
+:QuarfDeleteCell    Delete the cell and at most one redundant blank line.
                                                         *:QuarfToggle*
 :QuarfToggle        Toggle decorations and math previews.
 

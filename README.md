@@ -29,7 +29,10 @@ Open a `.qmd` file. Commands are buffer-local and no keys are mapped.
 
 `:QuarfInsertCell` enters Insert mode on the blank code line. You can edit the generated label later. The default `cell = { label = "cell-%03d" }` starts at `cell-001` and increments the highest matching R cell number in the document, including beyond `cell-999`. Set `cell = { label = "fig-%02d" }` in `opts` for `fig-01`, or `cell = { label = false }` to insert without labels.
 
-- Insert an R cell with `:QuarfInsertCell`. Move with `:QuarfNextCell` and `:QuarfPrevCell`, split before the current line with `:QuarfSplitCell`, or remove a cell with `:QuarfDeleteCell`.
+- Insert an R cell with `:QuarfInsertCell`. Use `:QuarfNextCell`, `:QuarfPrevCell` or `:QuarfListCells` to jump to the first code line. The picker shows labels and first lines, including unnamed and empty cells.
+- `:QuarfSplitCell` splits before a line in the code body. The first cell keeps its options and the second follows your label setting.
+- `:QuarfMergeCell` joins the next R cell, keeping the first cell’s options and dropping the second label. Only whitespace may separate the cells, and the second cell may have no other options.
+- `:QuarfDeleteCell` removes the cell and one redundant blank line when applicable.
 - Run the current cell or selected R lines with `:QuarfRun`. Use `:QuarfRunNext` to advance only when arf accepts the request, or `:QuarfRunAbove`, `:QuarfRunBelow` (includes current), and `:QuarfRunAll` for batches. Batch commands skip cells with `#| eval: false` or a simple fence option `eval=FALSE`. Explicit runs, selections and RunNext still run them.
 - Before sending a queued range, Quarf checks that it still belongs to a closed R cell. An invalid range or newly disabled batch cell stops the remaining queue. Unrelated edits can shift ranges without cancelling them.
 - Save and run `:QuarfRender` for the configured format or `:QuarfRender html` to override it. Use `:QuarfPreview`, `:QuarfLog`, and `:QuarfStop` to manage one q2 process at a time. q2 runs independently of the interactive R session.
@@ -49,6 +52,6 @@ Quarf suggests common [Quarto and knitr options](https://quarto.org/docs/referen
 
 Run from the repository root with `nvim -n --headless -u NONE -i NONE -l tests/run.lua`.
 Run `tests/cell.lua` for parsing and `tests/execution.lua` for queue validation with a sibling arf.nvim checkout.
-Run `tests/insert.lua` the same way to check numbering and immediate code entry.
+Run `tests/editing.lua` for cell commands and the picker. Run `tests/insert.lua` the same way to check numbering and immediate code entry.
 Run `tests/completion.lua` the same way for option suggestions. For the live menu test with blink.cmp installed under lazy.nvim, use `nvim -n --headless -u NONE -i NONE -c 'luafile tests/blink.lua'`.
 Use the same command with `tests/display.lua` for Snacks (installed under lazy.nvim with a simulated terminal) and `tests/integration.lua` for local arf, q2 and math tools. Both expect arf.nvim in the parent directory. Integration runs preview locally without opening a browser and exercises knitr when available.

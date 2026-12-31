@@ -37,8 +37,11 @@ return {
 - `cell = { label = false }` でラベルなしの空セルを挿入します。
 
 - `:QuarfInsertCell` で現在の行またはセルの下に R セルを挿入します。空行は置き換えます。
-- `:QuarfNextCell` と `:QuarfPrevCell` で前後の R セルに移動します。
-- `:QuarfSplitCell` でカーソル行の直前で分割します。`:QuarfDeleteCell` でセルを削除します。
+- `:QuarfNextCell` と `:QuarfPrevCell` はオプションと先頭の空行を飛ばし、前後の R セルのコード先頭に移動します。空セルではオプションの後の空行に、空行がなければ開始フェンスに移動します。
+- `:QuarfListCells` でラベルとコード先頭行の一覧から移動先を選べます。空セルやラベルのないセルも表示します。
+- `:QuarfSplitCell` はコード領域のカーソル行の直前で分割します。元のオプションは前半に残し、後半には `cell.label` の設定に従ってラベルを付けます。
+- `:QuarfMergeCell` は次の R セルを結合し、前半の設定を残して後半のラベルを削除します。セル間に空行以外がある場合や後半にラベル以外の設定がある場合は結合しません。
+- `:QuarfDeleteCell` はセルと、削除に伴って余分になる空行を最大 1 行削除します。
 - `:QuarfRun` で現在のセルを実行します。Visual 選択時は選択行のうち R セル内の行だけを実行します。
 - `:QuarfRunNext` は実行要求が受理された場合のみ次のセルに移動します。
 - `:QuarfRunAbove` は現在のセルより前、`:QuarfRunBelow` は現在のセルを含む後続、`:QuarfRunAll` は全セルを順に実行します。

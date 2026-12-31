@@ -7,7 +7,7 @@ end
 local function move(row)
 	api.nvim_win_set_cursor(0, { row, 0 })
 end
-local function jump(doc, row, dir)
+local function neighbor(doc, row, dir)
 	local target
 	for _, c in ipairs(doc.cells) do
 		if dir == 1 and c.first > row then
@@ -18,9 +18,116 @@ local function jump(doc, row, dir)
 			target = c
 		end
 	end
+	return target
+end
+
+local function jump(doc, row, dir)
+	local target = neighbor(doc, row, dir)
 	if target then
-		move(target.first + 1)
+		move(cell.destination(target))
 	end
+end
+
+local function list_cells(buf, doc)
+	if #doc.cells == 0 then
+		return warn("No R cells")
+	end
+	local win = api.nvim_get_current_win()
+	local tick = api.nvim_buf_get_changedtick(buf)
+	local items = {}
+	for i, c in ipairs(doc.cells) do
+		local preview = c.code and vim.trim(doc.lines[c.code.first]) or "(empty)"
+		items[i] = ("%d  %s  %s"):format(i, c.label or "(unnamed)", preview)
+	end
+	vim.ui.select(items, { prompt = "R cells" }, function(_, index)
+		if not index or not api.nvim_win_is_valid(win) or api.nvim_win_get_buf(win) ~= buf then
+			return
+		end
+		if api.nvim_buf_get_changedtick(buf) ~= tick then
+			return warn("Document changed. Reopen the cell list")
+		end
+		api.nvim_win_set_cursor(win, { cell.destination(doc.cells[index]), 0 })
+	end)
+end
+
+local function header(doc, indent, mark)
+	local lines = { indent .. mark .. "{r}" }
+	local format = require("quarf").config.cell.label
+	if format then
+		table.insert(lines, indent .. "#| label: " .. cell.next_label(doc, format))
+	end
+	return lines
+end
+
+local function split(buf, doc, c, row)
+	if not c.code or row < c.code.first or row > c.code.last then
+		return warn("Split on a code line")
+	end
+	-- A body comment must not become an option in the new cell.
+	local first = row
+	while not doc.lines[first]:match("%S") do
+		first = first + 1
+	end
+	if cell.option_text(doc.lines[first]) then
+		return warn("Splitting here would turn a comment into a cell option")
+	end
+	local indent = doc.lines[c.first]:match("^%s*")
+	local lines = { indent .. c.mark, "" }
+	vim.list_extend(lines, header(doc, indent, c.mark))
+	api.nvim_buf_set_lines(buf, row - 1, row - 1, false, lines)
+	move(row + #lines)
+end
+
+local function delete_cell(buf, doc, c)
+	local first, last = c.first, c.last
+	local function blank(i)
+		return doc.lines[i] and not doc.lines[i]:match("%S")
+	end
+	-- Remove only the separator made redundant by this deletion.
+	if blank(last + 1) and (first == 1 or blank(first - 1)) then
+		last = last + 1
+	elseif last == #doc.lines and blank(first - 1) then
+		first = first - 1
+	end
+	api.nvim_buf_set_lines(buf, first - 1, last, false, {})
+	local target = last + 1
+	while blank(target) do
+		target = target + 1
+	end
+	local removed = last - first + 1
+	move(doc.lines[target] and target - removed or math.max(1, first - 1))
+end
+
+local function merge(buf, doc, c)
+	local other = neighbor(doc, c.last, 1)
+	if not other then
+		return warn("No next R cell")
+	end
+	for i = c.last + 1, other.first - 1 do
+		if doc.lines[i]:match("%S") then
+			return warn("Only blank lines may separate cells")
+		end
+	end
+	if other.has_fence_options then
+		return warn("Next cell has fence options")
+	end
+	for _, key in pairs(other.options.rows) do
+		if key ~= "label" then
+			return warn("Next cell has options other than label")
+		end
+	end
+	local lines = {}
+	if other.code then
+		for i = other.code.first, other.code.last do
+			if cell.closes(c.mark, vim.trim(doc.lines[i])) then
+				return warn("Next cell contains the closing fence of this cell")
+			end
+			table.insert(lines, doc.lines[i])
+		end
+	end
+	table.insert(lines, doc.lines[c.last])
+	api.nvim_buf_set_lines(buf, c.last - 1, other.last, false, lines)
+	move(other.code and c.last or cell.destination(c))
 end
 
 function M.perform(action, opts)
@@ -30,6 +137,8 @@ function M.perform(action, opts)
 	local c = cell.at(doc, row)
 	if action == "NextCell" or action == "PrevCell" then
 		return jump(doc, row, action == "NextCell" and 1 or -1)
+	elseif action == "ListCells" then
+		return list_cells(buf, doc)
 	elseif action == "InsertCell" then
 		if not c and doc.protected[row] then
 			return warn("Outside prose or an R cell")
@@ -37,27 +146,21 @@ function M.perform(action, opts)
 		local pos = c and c.last or row
 		local replace = not c and doc.lines[row] == ""
 		local start = replace and pos - 1 or pos
-		local format = require("quarf").config.cell.label
-		local lines = { "```{r}", "", "```" }
-		if format then
-			table.insert(lines, 2, "#| label: " .. cell.next_label(doc, format))
-		end
+		local lines = header(doc, "", "```")
+		vim.list_extend(lines, { "", "```" })
 		api.nvim_buf_set_lines(buf, start, pos, false, lines)
 		move(start + #lines - 1)
 		return vim.cmd.startinsert()
-	elseif action == "DeleteCell" or action == "SplitCell" then
+	elseif action == "DeleteCell" or action == "SplitCell" or action == "MergeCell" then
 		if not c then
 			return warn("No R cell here")
 		end
 		if action == "DeleteCell" then
-			api.nvim_buf_set_lines(buf, c.first - 1, c.last, false, {})
-			return move(math.min(c.first, api.nvim_buf_line_count(buf)))
+			return delete_cell(buf, doc, c)
+		elseif action == "MergeCell" then
+			return merge(buf, doc, c)
 		end
-		if row <= c.first or row >= c.last then
-			return warn("Split on a code line")
-		end
-		api.nvim_buf_set_lines(buf, row - 1, row - 1, false, { c.mark, "", c.mark .. "{r}" })
-		return move(row + 3)
+		return split(buf, doc, c, row)
 	end
 	local selection = opts.range > 0 and { opts.line1, opts.line2 } or nil
 	local mode = ({ RunAbove = "above", RunBelow = "below", RunAll = "all" })[action] or "current"
