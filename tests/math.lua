@@ -12,10 +12,20 @@ end
 formula.png = function(block, cb)
 	table.insert(pending, { tex = block.source, kind = block.kind, cb = cb })
 end
-vim.fn.executable = function()
-	return 1
+local cache = vim.fn.tempname()
+vim.fn.mkdir(cache, "p")
+local function convert(opts)
+	return {
+		tmpfile = function(_, suffix)
+			return cache .. "/" .. opts.src .. "." .. suffix
+		end,
+	}
 end
-package.loaded.snacks = { image = {} }
+local function dim(path)
+	assert(path ~= "new", "a cache hit must not read PNG dimensions")
+	return { width = 96, height = 48 }
+end
+package.loaded.snacks = { image = { convert = { convert = convert }, util = { dim = dim } } }
 package.loaded.arf = {
 	image = {
 		available = formula.available,
@@ -48,8 +58,10 @@ refresh()
 change("y")
 finish("x", "late")
 assert(#created == 0, "a response before the next refresh must still check changedtick")
+assert(vim.fn.filereadable(cache .. "/late.png.info") == 0)
 refresh()
 finish("y", "good")
+assert(vim.fn.readfile(cache .. "/good.png.info")[1] == "PNG 96x48 144x144")
 refresh()
 assert(#pending == 0, "skip unchanged formulas")
 change("z")
@@ -58,7 +70,10 @@ finish("z", nil)
 assert(#closed == 0)
 change("w")
 refresh()
+local cached = cache .. "/new.png.info"
+vim.fn.writefile({ "PNG 80x40 144x144" }, cached)
 finish("w", "new")
+assert(vim.fn.readfile(cached)[1] == "PNG 80x40 144x144")
 assert(vim.deep_equal(created, { "good", "new" }) and vim.deep_equal(closed, { "good" }))
 local ns = api.nvim_get_namespaces()["quarf.math"]
 local mark = api.nvim_buf_get_extmarks(buf, ns, 0, -1, { details = true })[1]
@@ -81,7 +96,9 @@ assert(#created == 2)
 api.nvim_buf_set_lines(buf, 0, -1, false, { "```{=typst}", "$ x $", "```" })
 refresh()
 assert(pending[1].kind == "typst")
+vim.fn.writefile({}, cache .. "/native.png.info")
 finish("$ x $", "native")
+assert(vim.fn.readfile(cache .. "/native.png.info")[1] == "PNG 96x48 144x144")
 change("$ (x $")
 refresh()
 finish("$ (x $", nil)
@@ -107,4 +124,5 @@ assert(vim.wait(1000, function()
 end))
 finish("a", nil)
 mathview.clear(buf)
+vim.fn.delete(cache, "rf")
 print("math callback validation, reuse and cleanup OK")

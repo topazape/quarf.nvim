@@ -9,14 +9,14 @@ local function current(buf, state)
 	return states[buf] == state and api.nvim_buf_is_loaded(buf) and state.tick == api.nvim_buf_get_changedtick(buf)
 end
 
--- Snacks can read PNG dimensions itself. Populate its identify cache for
--- Typst PNGs on machines without ImageMagick.
+-- Give Snacks the PNG dimensions and Typst resolution before placement.
 local function prepare(path)
 	local image = require("snacks").image
-	if vim.fn.executable("magick") + vim.fn.executable("identify") == 0 then
-		local convert = image.convert.convert({ src = path })
+	local info = image.convert.convert({ src = path }):tmpfile("png.info")
+	if vim.fn.getfsize(info) <= 0 then
 		local size = image.util.dim(path)
-		vim.fn.writefile({ ("PNG %dx%d 144x144"):format(size.width, size.height) }, convert:tmpfile("png.info"))
+		local metadata = ("PNG %dx%d %dx%d"):format(size.width, size.height, formula.PPI, formula.PPI)
+		vim.fn.writefile({ metadata }, info)
 	end
 	return image
 end
