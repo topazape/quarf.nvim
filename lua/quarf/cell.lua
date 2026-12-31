@@ -188,6 +188,22 @@ function M.at(doc, row)
 	end
 end
 
+local function eligible(c, mode, selection)
+	return c.code and (selection or mode == "current" or c.eval ~= false)
+end
+
+-- arf tracks edits within the range. Check the surrounding document here.
+function M.valid_range(doc, first, last, mode, selection)
+	local c = M.at(doc, first)
+	if not c or not eligible(c, mode, selection) then
+		return false
+	end
+	if selection then
+		return first > c.first and last < c.last
+	end
+	return first == c.first + 1 and last == c.last - 1
+end
+
 function M.ranges(doc, row, mode, selection)
 	local ranges = {}
 	for _, c in ipairs(doc.cells) do
@@ -197,7 +213,7 @@ function M.ranges(doc, row, mode, selection)
 			last = math.min(last, selection[2])
 		end
 		if
-			c.code
+			eligible(c, mode, selection)
 			and (
 				selection
 				or mode == "all"

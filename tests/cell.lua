@@ -20,8 +20,12 @@ assert(c.eval == false and c.options.first == 2 and c.options.last == 5)
 assert(c.options.rows[5] == "echo" and not c.options.rows[3] and not c.options.rows[8])
 assert(c.code.first == 7 and c.code.last == 9)
 -- Preserve the existing interactive range, including option comments.
-assert(vim.deep_equal(cell.ranges(doc, 1, "all"), { { first = 2, last = 10 } }))
+assert(vim.deep_equal(cell.ranges(doc, 1, "current"), { { first = 2, last = 10 } }))
 assert(#cell.ranges(doc, 1, "current", { 2, 6 }) == 0)
+assert(#cell.ranges(doc, 1, "current", { 7, 7 }) == 1)
+assert(#cell.ranges(doc, 1, "all") == 0)
+assert(#cell.ranges(doc, 12, "above") == 0)
+assert(#cell.ranges(doc, 1, "below") == 0)
 
 local function parse(header, ...)
 	return cell.parse({ "~~~" .. header, ..., "~~~" }).cells[1]

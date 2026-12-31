@@ -36,8 +36,11 @@ eq(#cell.parse({ "`$x$` \\$1 and $z$" }).inline, 1)
 require("quarf").setup({ math = false })
 local runs, options
 package.loaded.arf = {
+	supports_range_validation = true,
 	run_ranges = function(_, ranges, opts)
 		runs, options = ranges, opts
+		assert(type(opts.validate) == "function")
+		return true
 	end,
 }
 vim.cmd("set ft=quarto")
@@ -48,10 +51,10 @@ local first, second = { first = 6, last = 7 }, { first = 16, last = 16 }
 vim.cmd("7")
 vim.cmd.QuarfRun()
 eq(runs, { first })
-eq(options, { inline = { border = "none" } })
+eq(options.inline, { border = "none" })
 require("quarf").setup({ inline = { border = "line" } })
 vim.cmd.QuarfRunAll()
-eq(options, { inline = { border = "line" } })
+eq(options.inline, { border = "line" })
 eq(runs, { first, second })
 vim.cmd("7,12QuarfRun")
 eq(runs, { { first = 7, last = 7 } })
