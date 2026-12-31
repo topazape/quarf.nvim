@@ -26,7 +26,7 @@ end
 function M.perform(action, opts)
 	local buf = api.nvim_get_current_buf()
 	local row = api.nvim_win_get_cursor(0)[1]
-	local doc = cell.read(buf)
+	local doc = require("quarf").document(buf)
 	local c = cell.at(doc, row)
 	if action == "NextCell" or action == "PrevCell" then
 		return jump(doc, row, action == "NextCell" and 1 or -1)

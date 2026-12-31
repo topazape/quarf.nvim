@@ -30,6 +30,66 @@ local function inline_math(line, row, out)
 	end
 end
 
+local function boolean(value)
+	value = value:lower()
+	if value == "true" or value == "false" then
+		return value == "true"
+	end
+end
+
+-- Only a bare first field is a positional knitr label.
+local function open_fence(mark, info, row)
+	local c = { first = row, mark = mark }
+	local tail = info:match("^{%s*[rR](.-)}$")
+	if not tail or (tail ~= "" and not tail:match("^[%s,]")) then
+		return c
+	end
+	c.r = true
+	c.options = { rows = {} }
+	local fields = tail:gsub("^%s*,?%s*", "")
+	c.label = fields:match("^([^,]*)"):match("^([%w_.-]+)%s*$")
+	-- Stop at complex R expressions rather than treating their commas as separators.
+	for field in fields:gmatch("[^,]+") do
+		if field:find("[^%w%s_.=%-]") then
+			break
+		end
+		local value = field:match("^%s*eval%s*=%s*(%a+)%s*$")
+		if value then
+			c.eval = boolean(value)
+		end
+	end
+	return c
+end
+
+-- Blank lines may separate options. The first non-option starts the body.
+local function body_line(c, line, row)
+	if not line:match("%S") then
+		return
+	end
+	if c.code then
+		c.code.last = row
+		return
+	end
+	local text = line:match("^%s*#|%s*(.*)$")
+	if not text then
+		c.code = { first = row, last = row }
+		return
+	end
+	local opts = c.options
+	local key, value = text:match("^([%w_.-]+)%s*:%s*(.-)%s*$")
+	opts.first = opts.first or row
+	opts.last = row
+	opts.rows[row] = key or true -- Include incomplete options during completion.
+	if value then
+		value = value:gsub("%s+#.*$", "")
+	end
+	if key == "label" then
+		c.label = value:gsub("^['\"]", ""):gsub("['\"]$", "")
+	elseif key == "eval" then
+		c.eval = boolean(value)
+	end
+end
+
 function M.parse(lines)
 	local doc = { lines = lines, cells = {}, blocks = {}, inline = {}, headings = {}, protected = {} }
 	local fence, math_start, comment
@@ -55,32 +115,25 @@ function M.parse(lines)
 				end
 				fence = nil
 			elseif fence.r then
-				local label = line:match("^%s*#|%s*label:%s*(.-)%s*$")
-				if label then
-					fence.label = label:gsub("%s+#.*$", ""):gsub("^['\"]", ""):gsub("['\"]$", "")
-				end
-			end
-		elseif math_start then
-			doc.protected[row] = true
-			if trim:match("^%$%$%s*$") or trim:match("^%$%$%s*{#.-}$") then
-				table.insert(doc.blocks, { row = row, tex = table.concat(lines, "\n", math_start + 1, row - 1) })
-				math_start = nil
+				body_line(fence, line, row)
 			end
 		else
 			local mark = trim:match("^````*") or trim:match("^~~~~*")
+			-- A new fence or HTML comment ends an unfinished display equation.
 			if trim:match("^<!%-%-") then
+				math_start = nil
 				comment = not trim:find("-->", 1, true)
 				doc.protected[row] = true
 			elseif mark then
-				local info = vim.trim(trim:sub(#mark + 1))
-				local tail = info:match("^{%s*[rR](.-)}$")
-				fence = {
-					first = row,
-					mark = mark,
-					r = tail and (tail == "" or tail:match("^[%s,]") ~= nil),
-					label = tail and tail:match("^%s*,?%s*([%w_.-]+)%s*,?") or nil,
-				}
+				math_start = nil
+				fence = open_fence(mark, vim.trim(trim:sub(#mark + 1)), row)
 				doc.protected[row] = true
+			elseif math_start then
+				doc.protected[row] = true
+				if trim == "$$" or trim:match("^%$%$%s*{#.-}$") then
+					table.insert(doc.blocks, { row = row, tex = table.concat(lines, "\n", math_start + 1, row - 1) })
+					math_start = nil
+				end
 			elseif trim == "$$" then
 				math_start = row
 				doc.protected[row] = true
@@ -144,13 +197,16 @@ function M.ranges(doc, row, mode, selection)
 			last = math.min(last, selection[2])
 		end
 		if
-			selection
-			or mode == "all"
-			or (mode == "above" and c.last < row)
-			or (mode == "below" and c.last >= row)
-			or (mode == "current" and row >= c.first and row <= c.last)
+			c.code
+			and (
+				selection
+				or mode == "all"
+				or (mode == "above" and c.last < row)
+				or (mode == "below" and c.last >= row)
+				or (mode == "current" and row >= c.first and row <= c.last)
+			)
 		then
-			for i = first, last do
+			for i = math.max(first, c.code.first), math.min(last, c.code.last) do
 				if doc.lines[i]:match("%S") and not doc.lines[i]:match("^%s*#") then
 					table.insert(ranges, { first = first, last = last })
 					break

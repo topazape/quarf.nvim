@@ -34,26 +34,16 @@ local function context(buf, row, line, col)
 
 	local doc = require("quarf").document(buf)
 	local c = cell.at(doc, row)
-	if not c or row <= c.first or row >= c.last then
+	if not c or not c.options.rows[row] then
 		return
 	end
 	local used = {}
-	if c.label and not line:match("^%s*#|%s*label%s*:") then
+	if c.label and c.options.rows[row] ~= "label" then
 		used.label = true
 	end
-	for i = c.first + 1, c.last - 1 do
-		local text = doc.lines[i]
-		if not text:match("^%s*#|") and text:match("%S") then
-			if i < row then
-				return
-			end
-			break
-		end
-		if i ~= row then
-			local key = text:match("^%s*#|%s*([%w_.-]+)%s*:")
-			if key then
-				used[key] = true
-			end
+	for i, key in pairs(c.options.rows) do
+		if i ~= row and key ~= true then
+			used[key] = true
 		end
 	end
 	local prefix = value or input
