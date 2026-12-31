@@ -22,7 +22,7 @@ Neovim で Quarto 2 の文書を編集し、`.qmd` ファイルを開いたま�
 
 [lazy.nvim](https://github.com/folke/lazy.nvim) に以下のプラグイン設定を追加します。これで Neovim プラグインが入ります。外部ツールは別途インストールしてください。
 
-以下の `keys` は任意の設定例です。arf.nvim と共通の操作には `<LocalLeader>f`、Quarto 固有の操作には `<LocalLeader>q` を使います。`<LocalLeader>` の既定値は `\` です。`keys` を省略するとキーマップは設定されません。
+以下の `keys` は任意の設定例です。すべてのキーに共通の接頭辞 `<LocalLeader>q` を使います。`<LocalLeader>` の既定値は `\` です。`keys` を省略するとキーマップは設定されません。
 
 ```lua
 return {
@@ -35,22 +35,22 @@ return {
   opts = {},
   keys = {
     -- R execution and session
-    { "<LocalLeader>fr", "<Cmd>QuarfRun<CR>", ft = "quarto", desc = "Run R cell" },
-    { "<LocalLeader>fr", ":QuarfRun<CR>", mode = "x", ft = "quarto", desc = "Run selected lines" },
-    { "<LocalLeader>fR", "<Cmd>QuarfRunAll<CR>", ft = "quarto", desc = "Run all R cells" },
-    { "<LocalLeader>fs", "<Cmd>QuarfStopR<CR>", ft = "quarto", desc = "Stop R session" },
-    { "<LocalLeader>fi", "<Cmd>QuarfInterrupt<CR>", ft = "quarto", desc = "Interrupt R" },
+    { "<LocalLeader>qr", "<Cmd>QuarfRun<CR>", ft = "quarto", desc = "Run R cell" },
+    { "<LocalLeader>qr", ":QuarfRun<CR>", mode = "x", ft = "quarto", desc = "Run selected lines" },
+    { "<LocalLeader>qR", "<Cmd>QuarfRunAll<CR>", ft = "quarto", desc = "Run all R cells" },
+    { "<LocalLeader>qs", "<Cmd>QuarfStopR<CR>", ft = "quarto", desc = "Stop R session" },
+    { "<LocalLeader>qi", "<Cmd>QuarfInterrupt<CR>", ft = "quarto", desc = "Interrupt R" },
 
     -- Results and plots
-    { "<LocalLeader>fy", "<Cmd>QuarfCopyPlot<CR>", ft = "quarto", desc = "Copy latest plot" },
-    { "<LocalLeader>fc", "<Cmd>QuarfClear<CR>", ft = "quarto", desc = "Clear results" },
-    { "<LocalLeader>fo", "<Cmd>QuarfOutput<CR>", ft = "quarto", desc = "Open saved output" },
+    { "<LocalLeader>qy", "<Cmd>QuarfCopyPlot<CR>", ft = "quarto", desc = "Copy latest plot" },
+    { "<LocalLeader>qc", "<Cmd>QuarfClear<CR>", ft = "quarto", desc = "Clear results" },
+    { "<LocalLeader>qo", "<Cmd>QuarfOutput<CR>", ft = "quarto", desc = "Open saved output" },
 
     -- Inspection and help
-    { "<LocalLeader>fk", "<Cmd>QuarfSummary<CR>", ft = "quarto", desc = "Inspect R object" },
-    { "<LocalLeader>fl", "<Cmd>QuarfObjects<CR>", ft = "quarto", desc = "List R objects" },
-    { "<LocalLeader>fh", "<Cmd>QuarfHelp<CR>", ft = "quarto", desc = "Open R help" },
-    { "<LocalLeader>fH", "<Cmd>QuarfHelpSearch<CR>", ft = "quarto", desc = "Search R help" },
+    { "<LocalLeader>qK", "<Cmd>QuarfSummary<CR>", ft = "quarto", desc = "Inspect R object" },
+    { "<LocalLeader>ql", "<Cmd>QuarfObjects<CR>", ft = "quarto", desc = "List R objects" },
+    { "<LocalLeader>qh", "<Cmd>QuarfHelp<CR>", ft = "quarto", desc = "Open R help" },
+    { "<LocalLeader>qH", "<Cmd>QuarfHelpSearch<CR>", ft = "quarto", desc = "Search R help" },
 
     -- Cell execution
     { "<LocalLeader>qn", "<Cmd>QuarfRunNext<CR>", ft = "quarto", desc = "Run cell and move to next" },
@@ -69,10 +69,10 @@ return {
     { "<LocalLeader>qm", "<Cmd>QuarfMergeCell<CR>", ft = "quarto", desc = "Merge cells" },
 
     -- Quarto
-    { "<LocalLeader>qr", "<Cmd>QuarfRender<CR>", ft = "quarto", desc = "Render document" },
+    { "<LocalLeader>qv", "<Cmd>QuarfRender<CR>", ft = "quarto", desc = "Render document" },
     { "<LocalLeader>qp", "<Cmd>QuarfPreview<CR>", ft = "quarto", desc = "Preview document" },
-    { "<LocalLeader>qs", "<Cmd>QuarfStop<CR>", ft = "quarto", desc = "Stop Quarto process" },
-    { "<LocalLeader>ql", "<Cmd>QuarfLog<CR>", ft = "quarto", desc = "Open Quarto log" },
+    { "<LocalLeader>qP", "<Cmd>QuarfStop<CR>", ft = "quarto", desc = "Stop Quarto process" },
+    { "<LocalLeader>qL", "<Cmd>QuarfLog<CR>", ft = "quarto", desc = "Open Quarto log" },
     { "<LocalLeader>qt", "<Cmd>QuarfToggle<CR>", ft = "quarto", desc = "Toggle decorations" },
   },
 }
@@ -90,10 +90,10 @@ mean(x)
 ```
 ````
 
-1. `mean(x)` の行で `\fr`（`:QuarfRun`）を押すと、結果に `4` が表示されます。Visual モードでも `\fr` で選択行を実行できます。
-2. `x` にカーソルを合わせて `\fk`（`:QuarfSummary`）を押すと、オブジェクトの要約を確認できます。
+1. `mean(x)` の行で `\qr`（`:QuarfRun`）を押すと、結果に `4` が表示されます。Visual モードでも `\qr` で選択行を実行できます。
+2. `x` にカーソルを合わせて `\qK`（`:QuarfSummary`）を押すと、オブジェクトの要約を確認できます。
 3. `\qa`（`:QuarfInsertCell`）でラベル付きのセルを追加し、挿入モードで入力を始められます。
-4. ファイルを保存して `\qp`（`:QuarfPreview`）でプレビューを開きます。終了するには `\qs`（`:QuarfStop`）を押します。
+4. ファイルを保存して `\qp`（`:QuarfPreview`）でプレビューを開きます。終了するには `\qP`（`:QuarfStop`）を押します。
 
 ## コマンド
 

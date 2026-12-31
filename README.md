@@ -22,7 +22,7 @@ Cell editing and navigation require Neovim 0.12+ with the `quarto` filetype. Add
 
 Add this plugin specification to [lazy.nvim](https://github.com/folke/lazy.nvim). It installs the Neovim plugins. Install the external tools separately.
 
-The optional `keys` block uses `<LocalLeader>f` for actions shared with arf.nvim and `<LocalLeader>q` for Quarto-specific actions. `<LocalLeader>` defaults to `\`. Omit `keys` to leave all shortcuts unassigned.
+All shortcuts in the optional `keys` block start with `<LocalLeader>q`. `<LocalLeader>` defaults to `\`. Omit `keys` to leave all shortcuts unassigned.
 
 ```lua
 return {
@@ -35,22 +35,22 @@ return {
   opts = {},
   keys = {
     -- R execution and session
-    { "<LocalLeader>fr", "<Cmd>QuarfRun<CR>", ft = "quarto", desc = "Run R cell" },
-    { "<LocalLeader>fr", ":QuarfRun<CR>", mode = "x", ft = "quarto", desc = "Run selected lines" },
-    { "<LocalLeader>fR", "<Cmd>QuarfRunAll<CR>", ft = "quarto", desc = "Run all R cells" },
-    { "<LocalLeader>fs", "<Cmd>QuarfStopR<CR>", ft = "quarto", desc = "Stop R session" },
-    { "<LocalLeader>fi", "<Cmd>QuarfInterrupt<CR>", ft = "quarto", desc = "Interrupt R" },
+    { "<LocalLeader>qr", "<Cmd>QuarfRun<CR>", ft = "quarto", desc = "Run R cell" },
+    { "<LocalLeader>qr", ":QuarfRun<CR>", mode = "x", ft = "quarto", desc = "Run selected lines" },
+    { "<LocalLeader>qR", "<Cmd>QuarfRunAll<CR>", ft = "quarto", desc = "Run all R cells" },
+    { "<LocalLeader>qs", "<Cmd>QuarfStopR<CR>", ft = "quarto", desc = "Stop R session" },
+    { "<LocalLeader>qi", "<Cmd>QuarfInterrupt<CR>", ft = "quarto", desc = "Interrupt R" },
 
     -- Results and plots
-    { "<LocalLeader>fy", "<Cmd>QuarfCopyPlot<CR>", ft = "quarto", desc = "Copy latest plot" },
-    { "<LocalLeader>fc", "<Cmd>QuarfClear<CR>", ft = "quarto", desc = "Clear results" },
-    { "<LocalLeader>fo", "<Cmd>QuarfOutput<CR>", ft = "quarto", desc = "Open saved output" },
+    { "<LocalLeader>qy", "<Cmd>QuarfCopyPlot<CR>", ft = "quarto", desc = "Copy latest plot" },
+    { "<LocalLeader>qc", "<Cmd>QuarfClear<CR>", ft = "quarto", desc = "Clear results" },
+    { "<LocalLeader>qo", "<Cmd>QuarfOutput<CR>", ft = "quarto", desc = "Open saved output" },
 
     -- Inspection and help
-    { "<LocalLeader>fk", "<Cmd>QuarfSummary<CR>", ft = "quarto", desc = "Inspect R object" },
-    { "<LocalLeader>fl", "<Cmd>QuarfObjects<CR>", ft = "quarto", desc = "List R objects" },
-    { "<LocalLeader>fh", "<Cmd>QuarfHelp<CR>", ft = "quarto", desc = "Open R help" },
-    { "<LocalLeader>fH", "<Cmd>QuarfHelpSearch<CR>", ft = "quarto", desc = "Search R help" },
+    { "<LocalLeader>qK", "<Cmd>QuarfSummary<CR>", ft = "quarto", desc = "Inspect R object" },
+    { "<LocalLeader>ql", "<Cmd>QuarfObjects<CR>", ft = "quarto", desc = "List R objects" },
+    { "<LocalLeader>qh", "<Cmd>QuarfHelp<CR>", ft = "quarto", desc = "Open R help" },
+    { "<LocalLeader>qH", "<Cmd>QuarfHelpSearch<CR>", ft = "quarto", desc = "Search R help" },
 
     -- Cell execution
     { "<LocalLeader>qn", "<Cmd>QuarfRunNext<CR>", ft = "quarto", desc = "Run cell and move to next" },
@@ -69,10 +69,10 @@ return {
     { "<LocalLeader>qm", "<Cmd>QuarfMergeCell<CR>", ft = "quarto", desc = "Merge cells" },
 
     -- Quarto
-    { "<LocalLeader>qr", "<Cmd>QuarfRender<CR>", ft = "quarto", desc = "Render document" },
+    { "<LocalLeader>qv", "<Cmd>QuarfRender<CR>", ft = "quarto", desc = "Render document" },
     { "<LocalLeader>qp", "<Cmd>QuarfPreview<CR>", ft = "quarto", desc = "Preview document" },
-    { "<LocalLeader>qs", "<Cmd>QuarfStop<CR>", ft = "quarto", desc = "Stop Quarto process" },
-    { "<LocalLeader>ql", "<Cmd>QuarfLog<CR>", ft = "quarto", desc = "Open Quarto log" },
+    { "<LocalLeader>qP", "<Cmd>QuarfStop<CR>", ft = "quarto", desc = "Stop Quarto process" },
+    { "<LocalLeader>qL", "<Cmd>QuarfLog<CR>", ft = "quarto", desc = "Open Quarto log" },
     { "<LocalLeader>qt", "<Cmd>QuarfToggle<CR>", ft = "quarto", desc = "Toggle decorations" },
   },
 }
@@ -90,10 +90,10 @@ mean(x)
 ```
 ````
 
-1. On `mean(x)`, press `\fr` (`:QuarfRun`). The result should include `4`. Use the same keys in Visual mode to run selected lines.
-2. Move to `x` and press `\fk` (`:QuarfSummary`) to inspect the object.
+1. On `mean(x)`, press `\qr` (`:QuarfRun`). The result should include `4`. Use the same keys in Visual mode to run selected lines.
+2. Move to `x` and press `\qK` (`:QuarfSummary`) to inspect the object.
 3. Press `\qa` (`:QuarfInsertCell`) to start a new labeled cell in Insert mode.
-4. Save the file and press `\qp` (`:QuarfPreview`). Use `\qs` (`:QuarfStop`) to end the preview.
+4. Save the file and press `\qp` (`:QuarfPreview`). Use `\qP` (`:QuarfStop`) to end the preview.
 
 ## Commands
 
