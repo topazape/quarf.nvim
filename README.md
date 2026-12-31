@@ -42,6 +42,17 @@ Colors follow the active colorscheme. `QuarfCell` uses the theme’s `Diagnostic
 
 Math previews preserve the source. Display math appears under the closing `$$`, and inline math opens a float under the cursor. Install Pandoc 3, Typst, snacks.nvim and use a terminal supporting inline images. Set `pandoc` to an executable path or use PATH. On macOS the plugin also checks Positron's bundled Pandoc. Only formulas convertible to Typst are supported. Set `math = false` to disable previews or adjust `delay` in milliseconds.
 
+## R commands
+
+These buffer-local commands use arf.nvim from a Quarto document.
+
+- Use `:QuarfSummary` for the object under the cursor or `:QuarfObjects` to pick one from the session.
+- Open help under the cursor with `:QuarfHelp` or specify a topic with `:QuarfHelp stats::lm`. Use `:QuarfHelpSearch [query]` to search. Omit the query for a prompt.
+- Open saved output under the cursor with `:QuarfOutput`. Copy the latest saved plot across all buffers with `:QuarfCopyPlot`.
+- Clear results in the current buffer with `:QuarfClear`. R objects remain available.
+- Use `:QuarfInterrupt` to interrupt evaluation and cancel queued runs while keeping the session.
+- `:QuarfStopR` stops the automatically started R session and clears results in all buffers. It leaves external sessions alone. Use `:QuarfStop` to stop Render or Preview.
+
 ## Cell option completion
 
 With [blink.cmp](https://github.com/saghen/blink.cmp) installed, type `#|` followed by a space at the top of a fenced R cell. Type `fig-` to narrow the list or `echo: ` to see value choices. Use your existing Blink keys to select and accept an item. Each suggestion includes English documentation and a YAML example.
@@ -51,6 +62,7 @@ Quarf suggests common [Quarto and knitr options](https://quarto.org/docs/referen
 ## Tests
 
 Run from the repository root with `nvim -n --headless -u NONE -i NONE -l tests/run.lua`.
+Run `tests/commands.lua` the same way to check R command delegation and buffer scope.
 Run `tests/cell.lua` for parsing and `tests/execution.lua` for queue validation with a sibling arf.nvim checkout.
 Run `tests/editing.lua` for cell commands and the picker. Run `tests/insert.lua` the same way to check numbering and immediate code entry.
 Run `tests/completion.lua` the same way for option suggestions. For the live menu test with blink.cmp installed under lazy.nvim, use `nvim -n --headless -u NONE -i NONE -c 'luafile tests/blink.lua'`.

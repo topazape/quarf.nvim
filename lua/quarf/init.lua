@@ -83,6 +83,30 @@ function M.attach(buf)
 			require("quarf.actions").perform(name, opts)
 		end, { range = name == "Run" })
 	end
+	-- Resolve arf only when invoked so editing works without an R backend.
+	local function r_command(name, method, arg)
+		command(name, function(opts)
+			local ok, arf = pcall(require, "arf")
+			if not ok or type(arf[method]) ~= "function" then
+				return vim.notify("quarf: arf.nvim with " .. method .. "() is required", vim.log.levels.WARN)
+			end
+			if arg == "?" then
+				return arf[method](opts.args ~= "" and opts.args or nil)
+			elseif arg then
+				return arf[method](arg)
+			end
+			return arf[method]()
+		end, arg == "?" and { nargs = "?" } or {})
+	end
+	r_command("Summary", "inspect", "base::summary")
+	r_command("Help", "help", "?")
+	r_command("HelpSearch", "help_search", "?")
+	r_command("Objects", "objects")
+	r_command("Clear", "clear")
+	r_command("Output", "output")
+	r_command("CopyPlot", "copy_plot")
+	r_command("Interrupt", "interrupt")
+	r_command("StopR", "stop")
 	command("Render", function(opts)
 		render.start("render", opts.args)
 	end, { nargs = "?" })
