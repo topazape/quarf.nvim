@@ -22,6 +22,8 @@ Cell editing and navigation require Neovim 0.12+ with the `quarto` filetype. Add
 
 Add this plugin specification to [lazy.nvim](https://github.com/folke/lazy.nvim). It installs the Neovim plugins. Install the external tools separately.
 
+The optional `keys` block uses `<LocalLeader>f` for actions shared with arf.nvim and `<LocalLeader>q` for Quarto-specific actions. `<LocalLeader>` defaults to `\`. Omit `keys` to leave all shortcuts unassigned.
+
 ```lua
 return {
   "topazape/quarf.nvim",
@@ -31,6 +33,48 @@ return {
     { "folke/snacks.nvim", opts = { image = { enabled = true } } },
   },
   opts = {},
+  keys = {
+    -- R execution and session
+    { "<LocalLeader>fr", "<Cmd>QuarfRun<CR>", ft = "quarto", desc = "Run R cell" },
+    { "<LocalLeader>fr", ":QuarfRun<CR>", mode = "x", ft = "quarto", desc = "Run selected lines" },
+    { "<LocalLeader>fR", "<Cmd>QuarfRunAll<CR>", ft = "quarto", desc = "Run all R cells" },
+    { "<LocalLeader>fs", "<Cmd>QuarfStopR<CR>", ft = "quarto", desc = "Stop R session" },
+    { "<LocalLeader>fi", "<Cmd>QuarfInterrupt<CR>", ft = "quarto", desc = "Interrupt R" },
+
+    -- Results and plots
+    { "<LocalLeader>fy", "<Cmd>QuarfCopyPlot<CR>", ft = "quarto", desc = "Copy latest plot" },
+    { "<LocalLeader>fc", "<Cmd>QuarfClear<CR>", ft = "quarto", desc = "Clear results" },
+    { "<LocalLeader>fo", "<Cmd>QuarfOutput<CR>", ft = "quarto", desc = "Open saved output" },
+
+    -- Inspection and help
+    { "<LocalLeader>fk", "<Cmd>QuarfSummary<CR>", ft = "quarto", desc = "Inspect R object" },
+    { "<LocalLeader>fl", "<Cmd>QuarfObjects<CR>", ft = "quarto", desc = "List R objects" },
+    { "<LocalLeader>fh", "<Cmd>QuarfHelp<CR>", ft = "quarto", desc = "Open R help" },
+    { "<LocalLeader>fH", "<Cmd>QuarfHelpSearch<CR>", ft = "quarto", desc = "Search R help" },
+
+    -- Cell execution
+    { "<LocalLeader>qn", "<Cmd>QuarfRunNext<CR>", ft = "quarto", desc = "Run cell and move to next" },
+    { "<LocalLeader>qu", "<Cmd>QuarfRunAbove<CR>", ft = "quarto", desc = "Run cells above" },
+    { "<LocalLeader>qb", "<Cmd>QuarfRunBelow<CR>", ft = "quarto", desc = "Run cells below" },
+
+    -- Cell navigation
+    { "<LocalLeader>qj", "<Cmd>QuarfNextCell<CR>", ft = "quarto", desc = "Next cell" },
+    { "<LocalLeader>qk", "<Cmd>QuarfPrevCell<CR>", ft = "quarto", desc = "Previous cell" },
+    { "<LocalLeader>qf", "<Cmd>QuarfListCells<CR>", ft = "quarto", desc = "List cells" },
+
+    -- Cell editing
+    { "<LocalLeader>qa", "<Cmd>QuarfInsertCell<CR>", ft = "quarto", desc = "Insert cell" },
+    { "<LocalLeader>qd", "<Cmd>QuarfDeleteCell<CR>", ft = "quarto", desc = "Delete cell" },
+    { "<LocalLeader>qS", "<Cmd>QuarfSplitCell<CR>", ft = "quarto", desc = "Split cell" },
+    { "<LocalLeader>qm", "<Cmd>QuarfMergeCell<CR>", ft = "quarto", desc = "Merge cells" },
+
+    -- Quarto
+    { "<LocalLeader>qr", "<Cmd>QuarfRender<CR>", ft = "quarto", desc = "Render document" },
+    { "<LocalLeader>qp", "<Cmd>QuarfPreview<CR>", ft = "quarto", desc = "Preview document" },
+    { "<LocalLeader>qs", "<Cmd>QuarfStop<CR>", ft = "quarto", desc = "Stop Quarto process" },
+    { "<LocalLeader>ql", "<Cmd>QuarfLog<CR>", ft = "quarto", desc = "Open Quarto log" },
+    { "<LocalLeader>qt", "<Cmd>QuarfToggle<CR>", ft = "quarto", desc = "Toggle decorations" },
+  },
 }
 ```
 
@@ -46,10 +90,10 @@ mean(x)
 ```
 ````
 
-1. Put the cursor on `mean(x)` and run `:QuarfRun`. The result should include `4`.
-2. Move to `x` and run `:QuarfSummary` to inspect the object.
-3. Run `:QuarfInsertCell` to start a new labeled cell in Insert mode.
-4. Save the file and run `:QuarfPreview`. Use `:QuarfStop` to end the preview.
+1. On `mean(x)`, press `\fr` (`:QuarfRun`). The result should include `4`. Use the same keys in Visual mode to run selected lines.
+2. Move to `x` and press `\fk` (`:QuarfSummary`) to inspect the object.
+3. Press `\qa` (`:QuarfInsertCell`) to start a new labeled cell in Insert mode.
+4. Save the file and press `\qp` (`:QuarfPreview`). Use `\qs` (`:QuarfStop`) to end the preview.
 
 ## Commands
 
@@ -91,23 +135,6 @@ Save the document first. Only one `q2` job can run at a time across Neovim. It r
 - `:QuarfRender` uses the document or project format. `:QuarfRender html` overrides it for one run.
 - `:QuarfPreview` starts a live preview. `:QuarfLog` opens the latest job log.
 - `:QuarfStop` stops the active `q2` job and leaves R running.
-
-## Suggested keymaps
-
-No keys are mapped by default. Add this `keys` field alongside `opts` in the lazy.nvim specification.
-
-```lua
-keys = {
-  { "<LocalLeader>r", "<Cmd>QuarfRun<CR>", ft = "quarto" },
-  { "<LocalLeader>r", ":QuarfRun<CR>", mode = "x", ft = "quarto" },
-  { "<LocalLeader>n", "<Cmd>QuarfRunNext<CR>", ft = "quarto" },
-  { "<LocalLeader>R", "<Cmd>QuarfRunAll<CR>", ft = "quarto" },
-  { "<LocalLeader>a", "<Cmd>QuarfInsertCell<CR>", ft = "quarto" },
-  { "<LocalLeader>f", "<Cmd>QuarfListCells<CR>", ft = "quarto" },
-  { "<LocalLeader>i", "<Cmd>QuarfInterrupt<CR>", ft = "quarto" },
-  { "<LocalLeader>?", "<Cmd>QuarfHelp<CR>", ft = "quarto" },
-},
-```
 
 ## Configuration
 
