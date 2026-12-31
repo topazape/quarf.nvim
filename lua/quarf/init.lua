@@ -69,6 +69,8 @@ function M.attach(buf)
 		"InsertCell",
 		"DeleteCell",
 		"SplitCell",
+		"MergeCell",
+		"ListCells",
 		"NextCell",
 		"PrevCell",
 		"Run",

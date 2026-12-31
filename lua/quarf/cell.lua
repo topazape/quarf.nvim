@@ -48,6 +48,7 @@ local function open_fence(mark, info, row)
 	c.options = { rows = {} }
 	local fields = tail:gsub("^%s*,?%s*", "")
 	c.label = fields:match("^([^,]*)"):match("^([%w_.-]+)%s*$")
+	c.has_fence_options = fields ~= "" and vim.trim(fields) ~= c.label
 	-- Stop at complex R expressions rather than treating their commas as separators.
 	for field in fields:gmatch("[^,]+") do
 		if field:find("[^%w%s_.=%-]") then
@@ -61,6 +62,10 @@ local function open_fence(mark, info, row)
 	return c
 end
 
+function M.option_text(line)
+	return line:match("^%s*#|%s*(.*)$")
+end
+
 -- Blank lines may separate options. The first non-option starts the body.
 local function body_line(c, line, row)
 	if not line:match("%S") then
@@ -70,7 +75,7 @@ local function body_line(c, line, row)
 		c.code.last = row
 		return
 	end
-	local text = line:match("^%s*#|%s*(.*)$")
+	local text = M.option_text(line)
 	if not text then
 		c.code = { first = row, last = row }
 		return
@@ -88,6 +93,18 @@ local function body_line(c, line, row)
 	elseif key == "eval" then
 		c.eval = boolean(value)
 	end
+end
+
+function M.closes(mark, trim)
+	return #trim >= #mark and trim:match("^" .. mark:sub(1, 1) .. "+$") ~= nil
+end
+
+function M.destination(c)
+	if c.code then
+		return c.code.first
+	end
+	local blank = (c.options.last or c.first) + 1
+	return blank < c.last and blank or c.first
 end
 
 function M.parse(lines)
@@ -108,7 +125,7 @@ function M.parse(lines)
 			end
 		elseif fence then
 			doc.protected[row] = true
-			if #trim >= #fence.mark and trim:match("^" .. fence.mark:sub(1, 1) .. "+$") then
+			if M.closes(fence.mark, trim) then
 				fence.last = row
 				if fence.r then
 					table.insert(doc.cells, fence)
