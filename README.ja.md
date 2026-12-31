@@ -22,6 +22,8 @@ Neovim で Quarto 2 の文書を編集し、`.qmd` ファイルを開いたま�
 
 [lazy.nvim](https://github.com/folke/lazy.nvim) に以下のプラグイン設定を追加します。これで Neovim プラグインが入ります。外部ツールは別途インストールしてください。
 
+以下の `keys` は任意の設定例です。すべてのキーに共通の接頭辞 `<LocalLeader>q` を使います。`<LocalLeader>` の既定値は `\` です。`keys` を省略するとキーマップは設定されません。
+
 ```lua
 return {
   "topazape/quarf.nvim",
@@ -31,6 +33,48 @@ return {
     { "folke/snacks.nvim", opts = { image = { enabled = true } } },
   },
   opts = {},
+  keys = {
+    -- R execution and session
+    { "<LocalLeader>qr", "<Cmd>QuarfRun<CR>", ft = "quarto", desc = "Run R cell" },
+    { "<LocalLeader>qr", ":QuarfRun<CR>", mode = "x", ft = "quarto", desc = "Run selected lines" },
+    { "<LocalLeader>qR", "<Cmd>QuarfRunAll<CR>", ft = "quarto", desc = "Run all R cells" },
+    { "<LocalLeader>qs", "<Cmd>QuarfStopR<CR>", ft = "quarto", desc = "Stop R session" },
+    { "<LocalLeader>qi", "<Cmd>QuarfInterrupt<CR>", ft = "quarto", desc = "Interrupt R" },
+
+    -- Results and plots
+    { "<LocalLeader>qy", "<Cmd>QuarfCopyPlot<CR>", ft = "quarto", desc = "Copy latest plot" },
+    { "<LocalLeader>qc", "<Cmd>QuarfClear<CR>", ft = "quarto", desc = "Clear results" },
+    { "<LocalLeader>qo", "<Cmd>QuarfOutput<CR>", ft = "quarto", desc = "Open saved output" },
+
+    -- Inspection and help
+    { "<LocalLeader>qK", "<Cmd>QuarfSummary<CR>", ft = "quarto", desc = "Inspect R object" },
+    { "<LocalLeader>ql", "<Cmd>QuarfObjects<CR>", ft = "quarto", desc = "List R objects" },
+    { "<LocalLeader>qh", "<Cmd>QuarfHelp<CR>", ft = "quarto", desc = "Open R help" },
+    { "<LocalLeader>qH", "<Cmd>QuarfHelpSearch<CR>", ft = "quarto", desc = "Search R help" },
+
+    -- Cell execution
+    { "<LocalLeader>qn", "<Cmd>QuarfRunNext<CR>", ft = "quarto", desc = "Run cell and move to next" },
+    { "<LocalLeader>qu", "<Cmd>QuarfRunAbove<CR>", ft = "quarto", desc = "Run cells above" },
+    { "<LocalLeader>qb", "<Cmd>QuarfRunBelow<CR>", ft = "quarto", desc = "Run cells below" },
+
+    -- Cell navigation
+    { "<LocalLeader>qj", "<Cmd>QuarfNextCell<CR>", ft = "quarto", desc = "Next cell" },
+    { "<LocalLeader>qk", "<Cmd>QuarfPrevCell<CR>", ft = "quarto", desc = "Previous cell" },
+    { "<LocalLeader>qf", "<Cmd>QuarfListCells<CR>", ft = "quarto", desc = "List cells" },
+
+    -- Cell editing
+    { "<LocalLeader>qa", "<Cmd>QuarfInsertCell<CR>", ft = "quarto", desc = "Insert cell" },
+    { "<LocalLeader>qd", "<Cmd>QuarfDeleteCell<CR>", ft = "quarto", desc = "Delete cell" },
+    { "<LocalLeader>qS", "<Cmd>QuarfSplitCell<CR>", ft = "quarto", desc = "Split cell" },
+    { "<LocalLeader>qm", "<Cmd>QuarfMergeCell<CR>", ft = "quarto", desc = "Merge cells" },
+
+    -- Quarto
+    { "<LocalLeader>qv", "<Cmd>QuarfRender<CR>", ft = "quarto", desc = "Render document" },
+    { "<LocalLeader>qp", "<Cmd>QuarfPreview<CR>", ft = "quarto", desc = "Preview document" },
+    { "<LocalLeader>qP", "<Cmd>QuarfStop<CR>", ft = "quarto", desc = "Stop Quarto process" },
+    { "<LocalLeader>qL", "<Cmd>QuarfLog<CR>", ft = "quarto", desc = "Open Quarto log" },
+    { "<LocalLeader>qt", "<Cmd>QuarfToggle<CR>", ft = "quarto", desc = "Toggle decorations" },
+  },
 }
 ```
 
@@ -46,10 +90,10 @@ mean(x)
 ```
 ````
 
-1. `mean(x)` の行で `:QuarfRun` を実行すると、結果に `4` が表示されます。
-2. `x` にカーソルを合わせて `:QuarfSummary` を実行すると、オブジェクトの要約を確認できます。
-3. `:QuarfInsertCell` でラベル付きのセルを追加し、挿入モードで入力を始められます。
-4. ファイルを保存して `:QuarfPreview` でプレビューを開きます。終了するには `:QuarfStop` を実行します。
+1. `mean(x)` の行で `\qr`（`:QuarfRun`）を押すと、結果に `4` が表示されます。Visual モードでも `\qr` で選択行を実行できます。
+2. `x` にカーソルを合わせて `\qK`（`:QuarfSummary`）を押すと、オブジェクトの要約を確認できます。
+3. `\qa`（`:QuarfInsertCell`）でラベル付きのセルを追加し、挿入モードで入力を始められます。
+4. ファイルを保存して `\qp`（`:QuarfPreview`）でプレビューを開きます。終了するには `\qP`（`:QuarfStop`）を押します。
 
 ## コマンド
 
@@ -91,23 +135,6 @@ mean(x)
 - `:QuarfRender` は文書やプロジェクトの出力形式を使います。`:QuarfRender html` で今回だけ HTML を指定できます。
 - `:QuarfPreview` はライブプレビューを起動します。`:QuarfLog` は直近のログを開きます。
 - `:QuarfStop` は実行中の `q2` を停止します。R セッションは維持されます。
-
-## キーマップ例
-
-既定のキーマップはありません。以下の `keys` を lazy.nvim のプラグイン設定で `opts` と同じ階層に追加できます。
-
-```lua
-keys = {
-  { "<LocalLeader>r", "<Cmd>QuarfRun<CR>", ft = "quarto" },
-  { "<LocalLeader>r", ":QuarfRun<CR>", mode = "x", ft = "quarto" },
-  { "<LocalLeader>n", "<Cmd>QuarfRunNext<CR>", ft = "quarto" },
-  { "<LocalLeader>R", "<Cmd>QuarfRunAll<CR>", ft = "quarto" },
-  { "<LocalLeader>a", "<Cmd>QuarfInsertCell<CR>", ft = "quarto" },
-  { "<LocalLeader>f", "<Cmd>QuarfListCells<CR>", ft = "quarto" },
-  { "<LocalLeader>i", "<Cmd>QuarfInterrupt<CR>", ft = "quarto" },
-  { "<LocalLeader>?", "<Cmd>QuarfHelp<CR>", ft = "quarto" },
-},
-```
 
 ## 設定
 
