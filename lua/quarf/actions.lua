@@ -36,8 +36,15 @@ function M.perform(action, opts)
 		end
 		local pos = c and c.last or row
 		local replace = not c and doc.lines[row] == ""
-		api.nvim_buf_set_lines(buf, pos - (replace and 1 or 0), pos, false, { "```{r}", "", "```" })
-		return move(pos + (replace and 1 or 2))
+		local start = replace and pos - 1 or pos
+		local format = require("quarf").config.cell.label
+		local lines = { "```{r}", "", "```" }
+		if format then
+			table.insert(lines, 2, "#| label: " .. cell.next_label(doc, format))
+		end
+		api.nvim_buf_set_lines(buf, start, pos, false, lines)
+		move(start + #lines - 1)
+		return vim.cmd.startinsert()
 	elseif action == "DeleteCell" or action == "SplitCell" then
 		if not c then
 			return warn("No R cell here")

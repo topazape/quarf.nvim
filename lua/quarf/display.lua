@@ -19,13 +19,33 @@ local function colors(name)
 	return api.nvim_get_hl(0, { name = name, link = false, create = false })
 end
 
+local function cell_background(normal, info)
+	if not normal.bg then
+		return nil
+	end
+	if info.bg and info.bg ~= normal.bg then
+		return info.bg
+	end
+	if not info.fg then
+		return colors("NormalFloat").bg
+	end
+	-- Use a subtle tint when the theme has no dedicated information background.
+	local bg = 0
+	for _, unit in ipairs({ 65536, 256, 1 }) do
+		local base = math.floor(normal.bg / unit) % 256
+		local accent = math.floor(info.fg / unit) % 256
+		bg = bg + math.floor(base + (accent - base) * 0.05 + 0.5) * unit
+	end
+	return bg
+end
+
 function M.highlights()
-	local cell = colors("NormalFloat")
+	local normal = colors("Normal")
 	local border = colors("FloatBorder")
-	local icon = colors("DiagnosticInfo")
-	define("QuarfCell", { bg = cell.bg, ctermbg = cell.ctermbg })
+	local info = colors("DiagnosticInfo")
+	define("QuarfCell", { bg = cell_background(normal, info), ctermbg = normal.ctermbg and info.ctermbg })
 	define("QuarfBorder", { fg = border.fg, ctermfg = border.ctermfg, bold = true })
-	define("QuarfIcon", { fg = icon.fg, ctermfg = icon.ctermfg, bold = true })
+	define("QuarfIcon", { fg = info.fg, ctermfg = info.ctermfg, bold = true })
 	define("QuarfLabel", { link = "Title" })
 	define("QuarfHeading", { link = "Title" })
 	define("QuarfOption", { link = "Comment" })
