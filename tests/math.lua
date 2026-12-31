@@ -9,8 +9,8 @@ local pending, created, moved, closed = {}, {}, {}, {}
 formula.available = function()
 	return true
 end
-formula.png = function(tex, cb)
-	table.insert(pending, { tex = tex, cb = cb })
+formula.png = function(block, cb)
+	table.insert(pending, { tex = block.source, kind = block.kind, cb = cb })
 end
 vim.fn.executable = function()
 	return 1
@@ -78,4 +78,14 @@ assert(#pending == 1, "one delayed refresh per buffer")
 vim.cmd.QuarfToggle()
 finish("w", "after toggle")
 assert(#created == 2)
+api.nvim_buf_set_lines(buf, 0, -1, false, { "```{=typst}", "$ x $", "```" })
+refresh()
+assert(pending[1].kind == "typst")
+finish("$ x $", "native")
+change("$ (x $")
+refresh()
+finish("$ (x $", nil)
+local stale = api.nvim_buf_get_extmarks(buf, ns, 0, -1, { details = true })[1]
+assert(stale[4].virt_text and stale[4].virt_lines[1][1][1] == "native")
+mathview.clear(buf)
 print("math callback validation, reuse and cleanup OK")

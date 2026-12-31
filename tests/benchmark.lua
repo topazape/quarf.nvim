@@ -26,10 +26,10 @@ package.loaded["arf.snacks"] = images
 package.loaded.arf = { image = images }
 local formula = require("quarf.formula")
 formula.available = images.available
-formula.png = function(tex, cb)
+formula.png = function(block, cb)
 	calls = calls + 1
 	vim.schedule(function()
-		cb(tex)
+		cb(block.source)
 	end)
 end
 local function measure(fn)

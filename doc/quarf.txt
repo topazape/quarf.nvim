@@ -35,7 +35,7 @@ Install external tools separately for the features you use.
     Interactive R    R and the arf CLI 0.7.1+ on PATH, plus arf.nvim with
                      range validation. See |arf.run_ranges()|.
     Inline plots     Snacks images, ImageMagick and a compatible terminal.
-    Math previews    Pandoc 3, Typst, |arf.image|, Snacks images and a
+    Math previews    Typst, |arf.image|, Snacks images and a
                      compatible terminal such as Kitty or Ghostty.
     Render/preview   Quarto 2 CLI (q2). Install knitr and rmarkdown in the R
                      library used by q2 to render R cells.
@@ -56,7 +56,6 @@ Set fields in lazy.nvim opts or call setup directly. Defaults >lua
       math = true,
       delay = 350,
       math_size = { max_width = 100, max_height = 30 },
-      pandoc = nil,
     })
 <
     cmd                 Executable name or path for |:QuarfRender| and
@@ -68,8 +67,6 @@ Set fields in lazy.nvim opts or call setup directly. Defaults >lua
     delay               Milliseconds to wait after edits for math refresh.
     math_size           Positive integer limits in columns (max_width) and
                         rows (max_height) for display math only.
-    pandoc              Executable path or nil for automatic discovery.
-                        See |quarf-math|.
 
 ==============================================================================
 EDITING                                                      *quarf-editing*
@@ -194,9 +191,19 @@ on inline math such as $x^2$ to show a float. The source stays editable.
 Use |:QuarfToggle| to hide all decorations or set math = false to disable
 only math previews. See |quarf-config| for timing and size options.
 
-The pandoc setting takes precedence over PATH. On macOS the final fallback
-is the Pandoc bundled with Positron. Only formulas that Pandoc can convert
-to Typst are supported. Document-specific macros are unavailable.
+Install the Typst CLI (brew install typst on macOS). Typst downloads
+MiTeX 0.2.8 on first use for LaTeX math and caches it for offline use.
+Document-specific macros are unavailable.
+>
+    $$ \bar{x} = \frac{1}{n}\sum_{i=1}^{n} x_i $$
+
+    ```{=typst}
+    $ bar(x) = 1/n sum_(i=1)^n x_i $
+    ```
+<
+Raw Typst blocks preview below the closing fence when they contain one
+$...$ equation without # code. Use format: typst for PDF output with
+these blocks. HTML and LaTeX output omit them.
 
 If conversion fails, the last successful image stays visible with an
 Outdated warning on the source line. Fix or revert the formula to clear it.
