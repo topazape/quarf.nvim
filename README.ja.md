@@ -28,6 +28,14 @@ return {
 
 ## セル操作と実行
 
+`:QuarfInsertCell` は既定で `#| label: cell-001` を挿入し、次のコード行で Insert モードに入ります。ラベルは後から直接編集できます。
+
+文書内の R セルから同じ形式のラベルを探し、最大番号に 1 を足します。`cell-999` の次は `cell-1000` です。lazy.nvim の `opts` で次のように設定できます。
+
+- `cell = { label = "cell-%03d" }` で既定の 3 桁の連番を使います。
+- `cell = { label = "fig-%02d" }` で `fig-01` から始めます。
+- `cell = { label = false }` でラベルなしの空セルを挿入します。
+
 - `:QuarfInsertCell` で現在の行またはセルの下に R セルを挿入します。空行は置き換えます。
 - `:QuarfNextCell` と `:QuarfPrevCell` で前後の R セルに移動します。
 - `:QuarfSplitCell` でカーソル行の直前で分割します。`:QuarfDeleteCell` でセルを削除します。
@@ -39,6 +47,16 @@ return {
 対話実行では `#| eval: false` などのオプションは R のコメントとして扱います。
 結果やプロットの表示、R セッションの管理は arf.nvim が行います。
 
+## チャンク設定の補完
+
+[blink.cmp](https://github.com/saghen/blink.cmp) を導入済みなら、R チャンクの先頭で `#|` の後にスペースを入力すると候補が開きます。既存の補完キーをそのまま使えます。
+
+- `#| fig-` で図の設定に絞り込めます。
+- `#| echo: ` で `true`、`false`、`fenced` が候補になります。
+- 設定済みの項目は同じチャンクの候補から除外します。説明と YAML の例は英語で表示します。
+
+[Quarto と knitr の主な設定](https://quarto.org/docs/reference/cells/cells-knitr.html)を収録しています。任意の文字列や数値は直接入力してください。無効にする場合は `opts` に `completion = { enabled = false }` を指定します。
+
 ## 表示
 
 R セルの上下にラベル付きの罫線を表示します。R の色分けには Neovim 標準の quarto 構文を利用します。
@@ -47,7 +65,7 @@ R セルの上下にラベル付きの罫線を表示します。R の色分け�
 
 配色はカラースキームの変更に追従します。テーマやユーザーが定義した以下のハイライトを優先します。
 
-- `QuarfCell` は `NormalFloat` の背景色を使い、背景色が未指定なら透過します。
+- `QuarfCell` は `DiagnosticInfo` の背景色を使います。専用の背景色がなければ、本文の背景に `DiagnosticInfo` の文字色を 5% 混ぜます。本文が透過ならセルも透過します。
 - `QuarfBorder` は `FloatBorder`、`QuarfIcon` は `DiagnosticInfo` の文字色を使います。
 - `QuarfLabel` と `QuarfHeading` は `Title`、`QuarfOption` は `Comment` にリンクします。
 

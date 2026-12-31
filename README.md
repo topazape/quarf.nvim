@@ -27,16 +27,26 @@ R output has no extra border by default. With arf.nvim supporting the third argu
 
 Open a `.qmd` file. Commands are buffer-local and no keys are mapped.
 
+`:QuarfInsertCell` enters Insert mode on the blank code line. You can edit the generated label later. The default `cell = { label = "cell-%03d" }` starts at `cell-001` and increments the highest matching R cell number in the document, including beyond `cell-999`. Set `cell = { label = "fig-%02d" }` in `opts` for `fig-01`, or `cell = { label = false }` to insert without labels.
+
 - Insert an R cell with `:QuarfInsertCell`. Move with `:QuarfNextCell` and `:QuarfPrevCell`, split before the current line with `:QuarfSplitCell`, or remove a cell with `:QuarfDeleteCell`.
 - Run the current cell or selected R lines with `:QuarfRun`. Use `:QuarfRunNext` to advance, or `:QuarfRunAbove`, `:QuarfRunBelow` (includes current), and `:QuarfRunAll` for batches. Interactive execution treats knitr options as comments, including `#| eval: false`.
 - Save and run `:QuarfRender` for the configured format or `:QuarfRender html` to override it. Use `:QuarfPreview`, `:QuarfLog`, and `:QuarfStop` to manage one q2 process at a time. q2 runs independently of the interactive R session.
 - Use `:QuarfToggle` to edit raw fences. Cell borders stay visible across modes. Neovim's Quarto syntax highlights R. A Nerd Font supplies the R icon.
 
-Colors follow the active colorscheme. `QuarfCell` uses the background of `NormalFloat` and stays transparent when it has none. `QuarfBorder` and `QuarfIcon` use the foregrounds of `FloatBorder` and `DiagnosticInfo`. `QuarfLabel` and `QuarfHeading` link to `Title`, and `QuarfOption` links to `Comment`. Explicit definitions of these Quarf groups take precedence.
+Colors follow the active colorscheme. `QuarfCell` uses the theme’s `DiagnosticInfo` background or a 5% tint of its foreground over `Normal`. Transparent editors stay transparent. `QuarfBorder` and `QuarfIcon` use the foregrounds of `FloatBorder` and `DiagnosticInfo`. `QuarfLabel` and `QuarfHeading` link to `Title`, and `QuarfOption` links to `Comment`. Explicit definitions of these Quarf groups take precedence.
 
 Math previews preserve the source. Display math appears under the closing `$$`, and inline math opens a float under the cursor. Install Pandoc 3, Typst, snacks.nvim and use a terminal supporting inline images. Set `pandoc` to an executable path or use PATH. On macOS the plugin also checks Positron's bundled Pandoc. Only formulas convertible to Typst are supported. Set `math = false` to disable previews or adjust `delay` in milliseconds.
+
+## Cell option completion
+
+With [blink.cmp](https://github.com/saghen/blink.cmp) installed, type `#|` followed by a space at the top of a fenced R cell. Type `fig-` to narrow the list or `echo: ` to see value choices. Use your existing Blink keys to select and accept an item. Each suggestion includes English documentation and a YAML example.
+
+Quarf suggests common [Quarto and knitr options](https://quarto.org/docs/reference/cells/cells-knitr.html), skipping keys already set in that cell. Enter free-form strings and numbers directly. Set `completion = { enabled = false }` in `opts` to disable the source. Blink is optional.
 
 ## Tests
 
 Run from the repository root with `nvim -n --headless -u NONE -i NONE -l tests/run.lua`.
+Run `tests/insert.lua` the same way to check numbering and immediate code entry.
+Run `tests/completion.lua` the same way for option suggestions. For the live menu test with blink.cmp installed under lazy.nvim, use `nvim -n --headless -u NONE -i NONE -c 'luafile tests/blink.lua'`.
 Use the same command with `tests/display.lua` for Snacks (installed under lazy.nvim with a simulated terminal) and `tests/integration.lua` for local arf, q2 and math tools. Both expect arf.nvim in the parent directory. Integration runs preview locally without opening a browser and exercises knitr when available.

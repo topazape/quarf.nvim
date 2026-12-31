@@ -57,7 +57,7 @@ function M.parse(lines)
 			elseif fence.r then
 				local label = line:match("^%s*#|%s*label:%s*(.-)%s*$")
 				if label then
-					fence.label = label:gsub("^['\"]", ""):gsub("['\"]$", "")
+					fence.label = label:gsub("%s+#.*$", ""):gsub("^['\"]", ""):gsub("['\"]$", "")
 				end
 			end
 		elseif math_start then
@@ -78,7 +78,7 @@ function M.parse(lines)
 					first = row,
 					mark = mark,
 					r = tail and (tail == "" or tail:match("^[%s,]") ~= nil),
-					label = tail and tail:match("^%s+([%w_.-]+)%s*,?") or nil,
+					label = tail and tail:match("^%s*,?%s*([%w_.-]+)%s*,?") or nil,
 				}
 				doc.protected[row] = true
 			elseif trim == "$$" then
@@ -97,6 +97,30 @@ function M.parse(lines)
 		end
 	end
 	return doc
+end
+
+function M.label_pattern(format)
+	local prefix, width, suffix
+	if type(format) == "string" then
+		prefix, width, suffix = format:match("^([^%%]*)%%(%d*)d([^%%]*)$")
+	end
+	assert(
+		prefix and (width == "" or width:match("^0[1-9]%d?$")) and not format:find("[%s%c]"),
+		"quarf: cell.label must be false or a label containing one %d or zero-padded integer such as cell-%03d"
+	)
+	return "^" .. vim.pesc(prefix) .. "(%d+)" .. vim.pesc(suffix) .. "$"
+end
+
+function M.next_label(doc, format)
+	local pattern = M.label_pattern(format)
+	local highest = 0
+	for _, c in ipairs(doc.cells) do
+		local number = c.label and c.label:match(pattern)
+		if number then
+			highest = math.max(highest, tonumber(number))
+		end
+	end
+	return format:format(highest + 1)
 end
 
 function M.read(buf)

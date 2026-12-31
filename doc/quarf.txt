@@ -9,13 +9,23 @@ See README.md for dependencies. Defaults >
 Set pandoc to override the Pandoc executable. Delay is in milliseconds.
 Display math uses virtual lines. Inline math opens a float at the cursor.
 Colors follow the current colorscheme unless you define the groups yourself.
-QuarfCell uses the NormalFloat background, or stays transparent if unset.
+QuarfCell uses the DiagnosticInfo background or a 5% tint of its foreground
+over Normal. A transparent Normal background stays transparent.
 QuarfBorder and QuarfIcon use FloatBorder and DiagnosticInfo foregrounds.
 QuarfLabel and QuarfHeading link to Title. QuarfOption links to Comment.
 
 EDITING
                                                         *:QuarfInsertCell*
 :QuarfInsertCell    Insert an R cell below this line or cell.
+                    Start Insert mode on the empty code line. Edit the
+                    generated label directly if needed.
+                    Numbering starts at 1 and increments the largest matching
+                    R cell number in the buffer. Use one %d or a zero-padded
+                    integer format. Examples >
+    require("quarf").setup({ cell = { label = "cell-%03d" } }) -- default
+    require("quarf").setup({ cell = { label = "fig-%02d" } })
+    require("quarf").setup({ cell = { label = false } }) -- no label
+<
                                                         *:QuarfNextCell*
 :QuarfNextCell      Move to the next R cell.
                                                         *:QuarfPrevCell*
@@ -26,6 +36,16 @@ EDITING
 :QuarfDeleteCell    Delete the cell including its fences.
                                                         *:QuarfToggle*
 :QuarfToggle        Toggle decorations and math previews.
+
+CELL OPTION COMPLETION                                      *quarf-completion*
+
+With blink.cmp installed, type #| followed by a space at the top of a
+closed R cell. Use your Blink keys to select a key and view its example.
+Type fig- to filter figure options. After echo: and a space, choose true,
+false or fenced. Already configured keys are omitted from the list.
+To disable this optional source >
+    require("quarf").setup({ completion = { enabled = false } })
+<
 
 INTERACTIVE R
                                                         *:QuarfRun*

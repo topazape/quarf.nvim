@@ -1,18 +1,40 @@
 local api = vim.api
-local M = { config = { cmd = "q2", math = true, delay = 350, inline = { border = "none" } } }
+local M = {
+	config = {
+		cmd = "q2",
+		math = true,
+		delay = 350,
+		inline = { border = "none" },
+		cell = { label = "cell-%03d" },
+		completion = { enabled = true },
+	},
+}
 local display = require("quarf.display")
 local mathview = require("quarf.math")
 local render = require("quarf.render")
 local states = {}
+
+-- Decoration and completion can request the same parse on one keystroke.
+function M.document(buf)
+	local state = states[buf]
+	local tick = api.nvim_buf_get_changedtick(buf)
+	if not state then
+		return require("quarf.cell").read(buf)
+	end
+	if state.tick ~= tick then
+		state.doc = require("quarf.cell").read(buf)
+		state.tick = tick
+	end
+	return state.doc
+end
 
 local function refresh(buf)
 	local state = states[buf]
 	if not state or state.hidden then
 		return
 	end
-	state.doc = require("quarf.cell").read(buf)
-	display.draw(buf, state.doc)
-	local doc = state.doc
+	local doc = M.document(buf)
+	display.draw(buf, doc)
 	if M.config.math then
 		vim.defer_fn(function()
 			if states[buf] == state and not state.hidden and state.doc == doc then
@@ -22,7 +44,12 @@ local function refresh(buf)
 	end
 end
 function M.setup(opts)
-	M.config = vim.tbl_deep_extend("force", M.config, opts or {})
+	local config = vim.tbl_deep_extend("force", M.config, opts or {})
+	if config.cell.label ~= false then
+		require("quarf.cell").label_pattern(config.cell.label)
+	end
+	assert(type(config.completion.enabled) == "boolean", "quarf: completion.enabled must be a boolean")
+	M.config = config
 	for buf in pairs(states) do
 		mathview.clear(buf)
 		refresh(buf)
@@ -78,6 +105,16 @@ function M.attach(buf)
 	end
 	on({ "TextChanged", "TextChangedI", "TextChangedP", "BufWinEnter" }, function()
 		refresh(buf)
+	end)
+	on("InsertEnter", function()
+		if M.config.completion.enabled then
+			require("quarf.completion").register()
+		end
+	end)
+	on({ "TextChangedI", "TextChangedP" }, function()
+		if M.config.completion.enabled then
+			require("quarf.completion").changed(buf)
+		end
 	end)
 	on({ "CursorMoved", "CursorMovedI" }, function()
 		mathview.moved(buf)
