@@ -81,6 +81,29 @@ Quarf sets inline.border to "none" for its own results. Override it with >
 Values are "none", "line", "rounded", "single", and "double".
 Requires arf.nvim with supports_range_validation (arf.nvim PR #38).
 
+R COMMANDS
+                                                        *:QuarfSummary*
+:QuarfSummary       Show base::summary() for the object under the cursor.
+                                                        *:QuarfObjects*
+:QuarfObjects       Select an R object to inspect.
+                                                        *:QuarfHelp*
+:QuarfHelp [topic]  Open R help for a topic or the name under the cursor.
+                                                        *:QuarfHelpSearch*
+:QuarfHelpSearch [query]
+                    Search R help. Omit the query for a prompt.
+                                                        *:QuarfOutput*
+:QuarfOutput        Open saved text output under the cursor without rerunning.
+                                                        *:QuarfCopyPlot*
+:QuarfCopyPlot      Copy the latest saved plot across all buffers.
+                                                        *:QuarfClear*
+:QuarfClear         Clear results in this buffer and keep R objects.
+                                                        *:QuarfInterrupt*
+:QuarfInterrupt     Interrupt R and cancel queued runs. Keep the session.
+                                                        *:QuarfStopR*
+:QuarfStopR         Stop the automatically started R session and clear results
+                    in all buffers. External sessions are unaffected.
+                    Use |:QuarfStop| for Render or Preview.
+
 QUARTO CLI
                                                         *:QuarfRender*
 :QuarfRender [fmt]  Render the saved document, optionally passing --to fmt.
