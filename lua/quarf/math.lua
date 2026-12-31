@@ -92,7 +92,7 @@ function M.moved(buf)
 			if not current(buf, state) or state.request ~= match or api.nvim_get_current_buf() ~= buf then
 				return
 			end
-			if not path then
+			if not path or not pcall(state.backend.prepare, path, formula.PPI) then
 				if old then
 					old.warning = api.nvim_buf_set_extmark(
 						buf,
@@ -104,7 +104,6 @@ function M.moved(buf)
 				end
 				return
 			end
-			state.backend.prepare(path, formula.PPI)
 			local image = require("snacks").image
 			local size = image.util.pixels_to_cells(image.util.dim(path))
 			M.close(buf)
@@ -202,7 +201,7 @@ function M.refresh(buf, doc)
 			if not current(buf, state) or state.items ~= items then
 				return
 			end
-			if not path then
+			if not path or (path ~= item.path and not pcall(backend.prepare, path, formula.PPI)) then
 				if item.image then
 					item.stale = true
 					paint(buf, item)
@@ -213,7 +212,6 @@ function M.refresh(buf, doc)
 				if path == item.path then
 					paint(buf, item)
 				else
-					backend.prepare(path, formula.PPI)
 					release(item)
 					item.path = path
 					item.image = backend.new(buf, item.row - 1, path, function(grid)

@@ -13,10 +13,14 @@ formula.png = function(block, cb)
 	table.insert(pending, { tex = block.source, kind = block.kind, cb = cb })
 end
 local prepared = {}
+local fail_path
 package.loaded.arf = {
 	image = {
 		available = formula.available,
 		prepare = function(path, dpi)
+			if path == fail_path then
+				error("metadata cache unavailable")
+			end
 			prepared[path] = dpi
 		end,
 		new = function(_, _, path, cb)
@@ -99,6 +103,23 @@ refresh()
 finish("$ (x $", nil)
 local stale = api.nvim_buf_get_extmarks(buf, ns, 0, -1, { details = true })[1]
 assert(stale[4].virt_text and stale[4].virt_lines[1][1][1] == "native")
+change("$ x $")
+refresh()
+assert(not api.nvim_buf_get_extmarks(buf, ns, 0, -1, { details = true })[1][4].virt_text)
+change("$ y $")
+api.nvim_buf_set_lines(buf, -1, -1, false, { "$$z$$" })
+refresh()
+fail_path = "replacement"
+finish("$ y $", "replacement")
+finish("z", "later")
+stale = api.nvim_buf_get_extmarks(buf, ns, 0, -1, { details = true })[1]
+assert(stale[4].virt_text and stale[4].virt_lines[1][1][1] == "native")
+assert(created[#created] == "later" and closed[#closed] ~= "native")
+fail_path = nil
+refresh()
+finish("$ y $", "replacement")
+assert(created[#created] == "replacement" and closed[#closed] == "native" and #pending == 0)
+assert(not api.nvim_buf_get_extmarks(buf, ns, 0, -1, { details = true })[1][4].virt_text)
 mathview.clear(buf)
 api.nvim_buf_set_lines(buf, 0, -1, false, { "intro", "$a$ and $b$", "end" })
 api.nvim_win_set_cursor(0, { 2, 9 })
@@ -117,7 +138,7 @@ mathview.moved(buf)
 assert(vim.wait(1000, function()
 	return #pending == 1
 end))
-local hovered
+local hovered, hover_buf
 package.loaded.snacks = {
 	image = {
 		util = {
@@ -129,8 +150,9 @@ package.loaded.snacks = {
 			end,
 		},
 		placement = {
-			new = function(_, path)
+			new = function(scratch, path)
 				assert(prepared[path] == 144, "prepare the hover at the Typst resolution before placement")
+				hover_buf = scratch
 				hovered = path
 				return { close = function() end }
 			end,
@@ -139,5 +161,23 @@ package.loaded.snacks = {
 }
 finish("a", "hover")
 assert(hovered == "hover")
+local hover_win = vim.fn.bufwinid(hover_buf)
+local function refresh_hover()
+	refresh()
+	assert(vim.wait(1000, function()
+		return #pending == 1
+	end))
+end
+api.nvim_buf_set_text(buf, 1, 1, 1, 2, { "c" })
+fail_path = "new-hover"
+refresh_hover()
+finish("c", "new-hover")
+assert(api.nvim_win_is_valid(hover_win) and hovered == "hover")
+assert(api.nvim_buf_get_extmarks(buf, ns, 0, -1, { details = true })[1][4].virt_text)
+fail_path = nil
+refresh_hover()
+finish("c", "new-hover")
+assert(hovered == "new-hover" and not api.nvim_win_is_valid(hover_win))
+assert(#api.nvim_buf_get_extmarks(buf, ns, 0, -1, {}) == 0)
 mathview.clear(buf)
 print("math callback validation, reuse and cleanup OK")
