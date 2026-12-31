@@ -4,7 +4,7 @@ Neovim で Quarto 2 の文書を書き、R セルを実行できます。[Englis
 
 ## 導入
 
-Neovim 0.12 以降、R、`arf`、`run_ranges()` 対応の [arf.nvim](https://github.com/topazape/arf.nvim)、Quarto 2 の `q2` を使います。
+Neovim 0.12 以降、R、`arf`、[送信前検証に対応した arf.nvim](https://github.com/topazape/arf.nvim/pull/38)（`supports_range_validation`）、Quarto 2 の `q2` を使います。
 R セルを含む文書のレンダリングには、q2 が使用する R に `knitr` と `rmarkdown` が必要です。
 R で `install.packages(c("knitr", "rmarkdown"))` を実行すると導入できます。
 
@@ -22,7 +22,7 @@ return {
 }
 ```
 
-チャンクの実行結果は既定で枠なしです。区切り線を入れる場合は `opts.inline = { border = "line" }` を設定します。`none`、`rounded`、`single`、`double` も指定できます。通常の R ファイルの表示には影響しません。`run_ranges()` の第3引数に未対応の arf.nvim では、arf.nvim の全体設定が使われます。
+チャンクの実行結果は既定で枠なしです。区切り線を入れる場合は `opts.inline = { border = "line" }` を設定します。`none`、`rounded`、`single`、`double` も指定できます。通常の R ファイルの表示には影響しません。
 
 `.qmd` を開くとコマンドが有効になります。既定のキーマップはありません。
 
@@ -40,11 +40,13 @@ return {
 - `:QuarfNextCell` と `:QuarfPrevCell` で前後の R セルに移動します。
 - `:QuarfSplitCell` でカーソル行の直前で分割します。`:QuarfDeleteCell` でセルを削除します。
 - `:QuarfRun` で現在のセルを実行します。Visual 選択時は選択行のうち R セル内の行だけを実行します。
-- `:QuarfRunNext` で実行を依頼して次のセルに移動します。
+- `:QuarfRunNext` は実行要求が受理された場合のみ次のセルに移動します。
 - `:QuarfRunAbove` は現在のセルより前、`:QuarfRunBelow` は現在のセルを含む後続、`:QuarfRunAll` は全セルを順に実行します。
 
 閉じた `{r}` フェンスを対象にし、空のセルとコメントだけのセルは飛ばします。
-対話実行では `#| eval: false` などのオプションは R のコメントとして扱います。
+一括実行では `#| eval: false` またはフェンスの単純な指定 `eval=FALSE` があるセルをスキップします。`:QuarfRun`、範囲選択、`:QuarfRunNext` では実行します。
+
+送信直前に、対象が閉じた R セル内にあるか再確認します。待機中に実行範囲が無効になったり、一括実行の対象外になったりすると、その手前で停止します。本文の行の増減には追従します。
 結果やプロットの表示、R セッションの管理は arf.nvim が行います。
 
 ## チャンク設定の補完

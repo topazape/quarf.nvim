@@ -51,7 +51,7 @@ INTERACTIVE R
                                                         *:QuarfRun*
 :[range]QuarfRun    Run the current cell or R lines in the given range.
                                                         *:QuarfRunNext*
-:QuarfRunNext       Submit this cell and move to the next one.
+:QuarfRunNext       Move to the next cell only if arf accepts this run.
                                                         *:QuarfRunAbove*
 :QuarfRunAbove      Run preceding cells, excluding the current cell.
                                                         *:QuarfRunBelow*
@@ -60,12 +60,15 @@ INTERACTIVE R
 :QuarfRunAll        Run all R cells in document order.
 
 Only closed R cells containing code are submitted to |arf.run_ranges()|.
-Knitr options are R comments during interactive execution.
+RunAbove, RunBelow and RunAll skip cells with #| eval: false or a simple
+eval=FALSE fence option. Run, selected lines and RunNext ignore this flag.
+Queued ranges are checked against the current document before each send.
+An invalid cell or a newly disabled batch cell stops the remaining queue.
 Quarf sets inline.border to "none" for its own results. Override it with >
     require("quarf").setup({ inline = { border = "line" } })
 <
 Values are "none", "line", "rounded", "single", and "double".
-Requires arf.nvim with per-run options. Other R results are unaffected.
+Requires arf.nvim with supports_range_validation (arf.nvim PR #38).
 
 QUARTO CLI
                                                         *:QuarfRender*

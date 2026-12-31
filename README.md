@@ -4,7 +4,7 @@ Write Quarto 2 documents in Neovim and run R cells through [arf.nvim](https://gi
 
 ## Setup
 
-Use Neovim 0.12+, R, `arf`, arf.nvim with `run_ranges()`, and the Quarto 2 CLI (`q2`).
+Use Neovim 0.12+, R, `arf`, arf.nvim with [range validation](https://github.com/topazape/arf.nvim/pull/38) (`supports_range_validation`), and the Quarto 2 CLI (`q2`).
 To render R cells, install `knitr` and `rmarkdown` in the R library used by q2.
 
 For local checkouts with lazy.nvim, use the following plugin spec.
@@ -21,7 +21,7 @@ return {
 }
 ```
 
-R output has no extra border by default. With arf.nvim supporting the third argument to `run_ranges()`, set `opts.inline = { border = "line" }` to add a separator. Other choices are `none`, `rounded`, `single`, and `double`. This setting affects only Quarf runs. Older versions of arf.nvim use their global border setting.
+R output has no extra border by default. Set `opts.inline = { border = "line" }` to add a separator. Other choices are `none`, `rounded`, `single`, and `double`. This setting affects only Quarf runs.
 
 ## Workflow
 
@@ -30,7 +30,8 @@ Open a `.qmd` file. Commands are buffer-local and no keys are mapped.
 `:QuarfInsertCell` enters Insert mode on the blank code line. You can edit the generated label later. The default `cell = { label = "cell-%03d" }` starts at `cell-001` and increments the highest matching R cell number in the document, including beyond `cell-999`. Set `cell = { label = "fig-%02d" }` in `opts` for `fig-01`, or `cell = { label = false }` to insert without labels.
 
 - Insert an R cell with `:QuarfInsertCell`. Move with `:QuarfNextCell` and `:QuarfPrevCell`, split before the current line with `:QuarfSplitCell`, or remove a cell with `:QuarfDeleteCell`.
-- Run the current cell or selected R lines with `:QuarfRun`. Use `:QuarfRunNext` to advance, or `:QuarfRunAbove`, `:QuarfRunBelow` (includes current), and `:QuarfRunAll` for batches. Interactive execution treats knitr options as comments, including `#| eval: false`.
+- Run the current cell or selected R lines with `:QuarfRun`. Use `:QuarfRunNext` to advance only when arf accepts the request, or `:QuarfRunAbove`, `:QuarfRunBelow` (includes current), and `:QuarfRunAll` for batches. Batch commands skip cells with `#| eval: false` or a simple fence option `eval=FALSE`. Explicit runs, selections and RunNext still run them.
+- Before sending a queued range, Quarf checks that it still belongs to a closed R cell. An invalid range or newly disabled batch cell stops the remaining queue. Unrelated edits can shift ranges without cancelling them.
 - Save and run `:QuarfRender` for the configured format or `:QuarfRender html` to override it. Use `:QuarfPreview`, `:QuarfLog`, and `:QuarfStop` to manage one q2 process at a time. q2 runs independently of the interactive R session.
 - Use `:QuarfToggle` to edit raw fences. Cell borders stay visible across modes. Neovim's Quarto syntax highlights R. A Nerd Font supplies the R icon.
 
@@ -47,6 +48,7 @@ Quarf suggests common [Quarto and knitr options](https://quarto.org/docs/referen
 ## Tests
 
 Run from the repository root with `nvim -n --headless -u NONE -i NONE -l tests/run.lua`.
+Run `tests/cell.lua` for parsing and `tests/execution.lua` for queue validation with a sibling arf.nvim checkout.
 Run `tests/insert.lua` the same way to check numbering and immediate code entry.
 Run `tests/completion.lua` the same way for option suggestions. For the live menu test with blink.cmp installed under lazy.nvim, use `nvim -n --headless -u NONE -i NONE -c 'luafile tests/blink.lua'`.
 Use the same command with `tests/display.lua` for Snacks (installed under lazy.nvim with a simulated terminal) and `tests/integration.lua` for local arf, q2 and math tools. Both expect arf.nvim in the parent directory. Integration runs preview locally without opening a browser and exercises knitr when available.
