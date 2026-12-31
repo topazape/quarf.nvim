@@ -17,32 +17,33 @@ SETUP                                                          *quarf-setup*
 
 Use Neovim 0.12 or later. Open a .qmd file and check :set filetype? if the
 commands are missing. Commands are local to quarto buffers. No default keys
-are mapped. Editing and navigation do not require a running R session.
+are mapped. For editing and navigation alone, omit dependencies below.
 
-With lazy.nvim, add this plugin specification >lua
+To run R cells, install R and the arf CLI 0.7.1+ on PATH. Add this plugin
+specification to lazy.nvim >lua
     return {
       "topazape/quarf.nvim",
       ft = "quarto",
       dependencies = {
         { "topazape/arf.nvim", opts = {} },
-        { "folke/snacks.nvim", opts = { image = { enabled = true } } },
       },
-      opts = {},
+      opts = { math = false },
     }
 <
-Install external tools separately for the features you use.
-
-    Interactive R    R and the arf CLI 0.7.1+ on PATH, plus arf.nvim with
-                     range validation. See |arf.run_ranges()|.
-    Inline plots     Snacks images, ImageMagick and a compatible terminal.
-    Math previews    Typst, |arf.image|, Snacks images and a
-                     compatible terminal such as Kitty or Ghostty.
-    Render/preview   Quarto 2 CLI (q2). Install knitr and rmarkdown in the R
-                     library used by q2 to render R cells.
-    Completion       blink.cmp (optional). See |quarf-completion|.
-
 Try |:QuarfInsertCell|, type mean(c(2, 4, 6)), leave Insert mode, then run
-|:QuarfRun|. The output should include 4.
+|:QuarfRun|. The output should include 4. Use a version of arf.nvim with
+range validation. See |arf.run_ranges()|.
+
+For plots and math previews, use a compatible terminal such as Kitty or
+Ghostty. Enable image in snacks.nvim or add this line to dependencies >lua
+    { "folke/snacks.nvim", opts = { image = { enabled = true } } },
+<
+    Math previews    Install Typst, use arf.nvim with |arf.image| and set
+                     math = true. See |quarf-math|.
+    Render/preview   Install the Quarto 2 CLI (q2). To render R cells,
+                     install rmarkdown in the R library used by q2. This
+                     also installs knitr (1.44+ required).
+    Completion       Install blink.cmp. See |quarf-completion|.
 
 ==============================================================================
 CONFIGURATION                                                 *quarf-config*
