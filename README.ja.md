@@ -14,9 +14,10 @@ Neovim で Quarto 文書（`.qmd`）の R セルを編集・実行し、結果�
 ```lua
 return {
   "topazape/quarf.nvim",
+  version = "*",
   ft = "quarto",
   dependencies = {
-    { "topazape/arf.nvim", opts = {} },
+    { "topazape/arf.nvim", version = "^1.4.4", opts = {} },
   },
   opts = { math = false },
 }

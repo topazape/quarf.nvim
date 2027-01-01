@@ -23,9 +23,10 @@ To run R cells, install R and the arf CLI 0.7.1+ on PATH. Add this plugin
 specification to lazy.nvim >lua
     return {
       "topazape/quarf.nvim",
+      version = "*",
       ft = "quarto",
       dependencies = {
-        { "topazape/arf.nvim", opts = {} },
+        { "topazape/arf.nvim", version = "^1.4.4", opts = {} },
       },
       opts = { math = false },
     }
