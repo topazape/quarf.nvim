@@ -14,9 +14,10 @@ To run R cells in **Neovim 0.12+**, install the following tools and plugins.
 ```lua
 return {
   "topazape/quarf.nvim",
+  version = "*",
   ft = "quarto",
   dependencies = {
-    { "topazape/arf.nvim", opts = {} },
+    { "topazape/arf.nvim", version = "^1.4.4", opts = {} },
   },
   opts = { math = false },
 }
