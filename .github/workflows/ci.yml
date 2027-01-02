@@ -1,0 +1,68 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      XDG_DATA_HOME: ${{ github.workspace }}/data
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          path: quarf.nvim
+          persist-credentials: false
+
+      - name: Install R and rendering dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends r-base-core r-cran-knitr r-cran-rmarkdown pandoc
+
+      - name: Install Neovim, arf, q2 and Typst
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 -O https://github.com/neovim/neovim/releases/download/v0.13.0/nvim-linux-x86_64.tar.gz
+          curl -fsSL --retry 3 -O https://github.com/eitsupi/arf/releases/download/v0.7.4/arf-console-x86_64-unknown-linux-gnu.tar.xz
+          curl -fsSL --retry 3 -O https://github.com/quarto-dev/q2/releases/download/v2.0.56/q2-2.0.56-linux_amd64.tar.gz
+          curl -fsSL --retry 3 -O https://github.com/typst/typst/releases/download/v0.15.1/typst-x86_64-unknown-linux-musl.tar.xz
+          sha256sum -c <<'EOF'
+          c5729f72f4e1928b5a986237f6b9e0751471724734389c3d6110dab857a805a0  nvim-linux-x86_64.tar.gz
+          61dac510b8649b9013f90f08d83c9347eabbf975d5554b8ba37d25e0dd895959  arf-console-x86_64-unknown-linux-gnu.tar.xz
+          a6fbebfe306f9a8d78d2712c7b329251313ded0328ed8720b8d26a91e7ea9f5b  q2-2.0.56-linux_amd64.tar.gz
+          a6d077d0a95eed5a2eba715b2dae06be954f624ccbf85758a03f389ded33118c  typst-x86_64-unknown-linux-musl.tar.xz
+          EOF
+          tar -xf nvim-linux-x86_64.tar.gz
+          bin="$RUNNER_TEMP/nvim-linux-x86_64/bin"
+          tar -xf q2-2.0.56-linux_amd64.tar.gz -C "$bin" q2
+          tar -xf arf-console-x86_64-unknown-linux-gnu.tar.xz -C "$bin" --strip-components=1 arf-console-x86_64-unknown-linux-gnu/arf
+          tar -xf typst-x86_64-unknown-linux-musl.tar.xz -C "$bin" --strip-components=1 typst-x86_64-unknown-linux-musl/typst
+          echo "$bin" >> "$GITHUB_PATH"
+
+      - name: Install test plugins
+        run: |
+          git clone --depth 1 --branch v1.4.4 https://github.com/topazape/arf.nvim.git
+          lazy="$XDG_DATA_HOME/nvim/lazy"
+          mkdir -p "$lazy/snacks.nvim" "$lazy/blink.cmp"
+          curl -fsSL --retry 3 https://github.com/folke/snacks.nvim/archive/b7ad0b6936caf42f8b62602db05b13dcad749783.tar.gz | tar -xz -C "$lazy/snacks.nvim" --strip-components=1
+          curl -fsSL --retry 3 https://github.com/saghen/blink.cmp/archive/78336bc89ee5365633bcf754d93df01678b5c08f.tar.gz | tar -xz -C "$lazy/blink.cmp" --strip-components=1
+
+      - name: Run tests
+        working-directory: quarf.nvim
+        run: |
+          for suite in cell commands completion editing execution insert math run display; do
+            echo "Running tests/$suite.lua"
+            nvim -n --headless -u NONE -i NONE -l "tests/$suite.lua"
+          done
+          timeout 30s nvim -n --headless -u NONE -i NONE -c 'luafile tests/blink.lua'
+          nvim -n --headless -u NONE -i NONE -l tests/integration.lua

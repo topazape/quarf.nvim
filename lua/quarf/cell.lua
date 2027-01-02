@@ -241,21 +241,17 @@ end
 function M.ranges(doc, row, mode, selection)
 	local ranges = {}
 	for _, c in ipairs(doc.cells) do
-		local first, last = c.first + 1, c.last - 1
-		if selection then
-			first = math.max(first, selection[1])
-			last = math.min(last, selection[2])
-		end
-		if
-			eligible(c, mode, selection)
-			and (
-				selection
-				or mode == "all"
-				or (mode == "above" and c.last < row)
-				or (mode == "below" and c.last >= row)
-				or (mode == "current" and row >= c.first and row <= c.last)
-			)
-		then
+		local in_scope = selection
+			or mode == "all"
+			or (mode == "above" and c.last < row)
+			or (mode == "below" and c.last >= row)
+			or (mode == "current" and c.first <= row and row <= c.last)
+		if in_scope and eligible(c, mode, selection) then
+			local first, last = c.first + 1, c.last - 1
+			if selection then
+				first = math.max(first, selection[1])
+				last = math.min(last, selection[2])
+			end
 			for i = math.max(first, c.code.first), math.min(last, c.code.last) do
 				if doc.lines[i]:match("%S") and not doc.lines[i]:match("^%s*#") then
 					table.insert(ranges, { first = first, last = last })

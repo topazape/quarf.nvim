@@ -1,4 +1,5 @@
 local cell = require("quarf.cell")
+local quarf = require("quarf")
 local api = vim.api
 local M = {}
 local function warn(msg)
@@ -52,11 +53,26 @@ end
 
 local function header(doc, indent, mark)
 	local lines = { indent .. mark .. "{r}" }
-	local format = require("quarf").config.cell.label
+	local format = quarf.config.cell.label
 	if format then
 		table.insert(lines, indent .. "#| label: " .. cell.next_label(doc, format))
 	end
 	return lines
+end
+
+local function insert_cell(buf, doc, row)
+	local c = cell.at(doc, row)
+	if not c and doc.protected[row] then
+		return warn("Outside prose or an R cell")
+	end
+	local pos = c and c.last or row
+	local replace = not c and doc.lines[row] == ""
+	local start = replace and pos - 1 or pos
+	local lines = header(doc, "", "```")
+	vim.list_extend(lines, { "", "```" })
+	api.nvim_buf_set_lines(buf, start, pos, false, lines)
+	move(start + #lines - 1)
+	return vim.cmd.startinsert()
 end
 
 local function split(buf, doc, c, row)
@@ -130,40 +146,7 @@ local function merge(buf, doc, c)
 	move(other.code and c.last or cell.destination(c))
 end
 
-function M.perform(action, opts)
-	local buf = api.nvim_get_current_buf()
-	local row = api.nvim_win_get_cursor(0)[1]
-	local quarf = require("quarf")
-	local doc = quarf.document(buf)
-	if action == "NextCell" or action == "PrevCell" then
-		return jump(doc, row, action == "NextCell" and 1 or -1)
-	elseif action == "ListCells" then
-		return list_cells(buf, doc)
-	elseif action == "InsertCell" then
-		local c = cell.at(doc, row)
-		if not c and doc.protected[row] then
-			return warn("Outside prose or an R cell")
-		end
-		local pos = c and c.last or row
-		local replace = not c and doc.lines[row] == ""
-		local start = replace and pos - 1 or pos
-		local lines = header(doc, "", "```")
-		vim.list_extend(lines, { "", "```" })
-		api.nvim_buf_set_lines(buf, start, pos, false, lines)
-		move(start + #lines - 1)
-		return vim.cmd.startinsert()
-	elseif action == "DeleteCell" or action == "SplitCell" or action == "MergeCell" then
-		local c = cell.at(doc, row)
-		if not c then
-			return warn("No R cell here")
-		end
-		if action == "DeleteCell" then
-			return delete_cell(buf, doc, c)
-		elseif action == "MergeCell" then
-			return merge(buf, doc, c)
-		end
-		return split(buf, doc, c, row)
-	end
+local function run(buf, doc, row, action, opts)
 	local selection = opts.range > 0 and { opts.line1, opts.line2 } or nil
 	local mode = ({ RunAbove = "above", RunBelow = "below", RunAll = "all" })[action] or "current"
 	local ranges = cell.ranges(doc, row, mode, selection)
@@ -187,5 +170,30 @@ function M.perform(action, opts)
 	if accepted and action == "RunNext" then
 		jump(doc, row, 1)
 	end
+end
+
+function M.perform(action, opts)
+	local buf = api.nvim_get_current_buf()
+	local row = api.nvim_win_get_cursor(0)[1]
+	local doc = quarf.document(buf)
+	if action == "NextCell" or action == "PrevCell" then
+		return jump(doc, row, action == "NextCell" and 1 or -1)
+	elseif action == "ListCells" then
+		return list_cells(buf, doc)
+	elseif action == "InsertCell" then
+		return insert_cell(buf, doc, row)
+	elseif action == "DeleteCell" or action == "SplitCell" or action == "MergeCell" then
+		local c = cell.at(doc, row)
+		if not c then
+			return warn("No R cell here")
+		end
+		if action == "DeleteCell" then
+			return delete_cell(buf, doc, c)
+		elseif action == "MergeCell" then
+			return merge(buf, doc, c)
+		end
+		return split(buf, doc, c, row)
+	end
+	return run(buf, doc, row, action, opts)
 end
 return M
