@@ -46,9 +46,15 @@ R の実行とテキスト表示に Quarto CLI や Typst は不要です。セ�
 { "folke/snacks.nvim", opts = { image = { enabled = true } } },
 ```
 
+### Typst で PDF を出力する
+
+Quarto 2.0.56 で `format: typst` を使うには、Typst と Pandoc 3.13 以降が必要です。両方の実行ファイルを `PATH` に通すか、`QUARTO_TYPST` と `QUARTO_PANDOC` にそれぞれのパスを指定します。macOS では `brew install typst pandoc` で導入できます。
+
 ### R セルを含む文書を出力する
 
 `q2` が使う R で `install.packages("rmarkdown")` を実行します。依存パッケージの `knitr`（1.44 以降が必要）も入ります。[Quarto 2 の R 環境設定](https://github.com/quarto-dev/q2/blob/main/docs/guides/authoring/knitr.qmd#installation)も参照してください。
+
+rv を使う場合は、プロジェクトのライブラリに `rmarkdown` を用意してください。`:QuarfRender` と `:QuarfPreview` は文書から最も近い親の `rproject.toml` を探し、そこで `rv library` を実行します。取得したパスは `q2` の `R_LIBS` の先頭に追加します。文書のディレクトリで実行するため、相対パスは変わりません。ライブラリを取得できない場合は警告し、元の環境で続行します。
 
 ### うまく動かないとき
 
@@ -58,6 +64,38 @@ R の実行とテキスト表示に Quarto CLI や Typst は不要です。セ�
 ## コマンド
 
 コマンドは Quarto バッファ内で使えます。詳しい仕様は `:help quarf` を参照してください。
+
+### YAML ヘッダーを作成する
+
+`:QuarfInsertYaml` で出力形式を選びます。`:QuarfInsertYaml html` や `:QuarfInsertYaml typst` のように形式を指定すると、その形式と共通設定を出力します。ほかの形式名も指定できます。複数の形式を残すには、引数なしで起動して **Keep configured formats** を選びます。
+
+- `j` / `k` で説明を読み、`Enter` または `Space` で編集します。`x` で未指定に戻し、`r` で初期値を復元します。`Tab` で設定とプレビューを切り替えます。
+- `v` で診断、`m` でプロジェクト設定を含む実効値を確認します。どちらも `q2 lsp` に未保存の文書を渡します。診断は任意で、挿入には `q2` は不要です。
+- `i` で文書の先頭に挿入します。`q` または `Esc` でキャンセルします。既存の YAML ヘッダーは変更しません。
+- `e` で YAML の直接編集に切り替えます。以降はフォームを使わずに編集し、ノーマルモードの `Ctrl-S` で挿入します。
+- `date` は `today`、`now`、`last-modified` から選ぶか、固定日を `YYYY-MM-DD` で入力します。`date-format` は表示書式です。例として `iso` は `2026-12-04`、`YYYY年M月D日` は `2026年12月4日` と表示します。
+- `lang` では言語名とコードを確認できます。省略するとプロジェクトの設定を継承し、そこにも指定がなければ英語（`en`）になります。`editor` は明示的に設定した場合だけ出力します。
+- `execute` はレンダリング時の既定値です。例えば文書全体で `echo: false` にしても、R セルの先頭に `#| echo: true` と書けば、そのセルだけコードを表示できます。
+
+lazy.nvim の `opts` または `setup()` に Quarto の設定をそのままの階層で指定できます。フォームにないキーや複数著者も保持します。下の例では共通の解像度を 400 dpi にし、HTML だけ 150 dpi に設定しています。
+
+```lua
+yaml = {
+  defaults = {
+    author = { name = "A. Smith", affiliation = "Data Lab" },
+    date = "today",
+    ["date-format"] = "iso",
+    ["fig-dpi"] = 400,
+    execute = { echo = false, warning = false },
+    format = {
+      html = { theme = "cosmo", ["fig-dpi"] = 150 },
+      typst = { fontsize = "9pt", monofont = "Berkeley Mono" },
+    },
+  },
+},
+```
+
+コメント、タグ、キーの順序を維持する場合は、`yaml.defaults` に YAML 文字列を渡して `:QuarfInsertYaml` を引数なしで実行します。
 
 ### セルの編集と移動
 
@@ -93,8 +131,8 @@ R の実行とテキスト表示に Quarto CLI や Typst は不要です。セ�
 先に文書を保存してください。Neovim 全体で同時に動かせる `q2` プロセスは 1 つです。対話用の R セッションとは独立して動作します。
 
 - `:QuarfRender` は文書やプロジェクトの出力形式を使います。`:QuarfRender html` で今回だけ HTML を指定できます。
-- `:QuarfPreview` はライブプレビューを起動します。`:QuarfLog` は直近のログを開きます。
-- `:QuarfStop` は実行中の `q2` を停止します。R セッションは維持されます。
+- `:QuarfPreview` はライブプレビューを起動します。`:QuarfLog` は直近のログを読み取り専用で開きます。
+- `:QuarfStop` はrv ライブラリの検出を中止するか、実行中の `q2` を停止します。R セッションは維持されます。
 
 ## 設定
 
@@ -106,6 +144,7 @@ opts = {
   cell = { label = "cell-%03d", style = "classic" },
   inline = { border = "none" },
   completion = { enabled = true },
+  yaml = { defaults = {} },
   math = true,
   delay = 350,
   math_size = { max_width = 100, max_height = 30 },

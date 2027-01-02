@@ -67,6 +67,7 @@ Set fields in lazy.nvim opts or call setup directly. Defaults >lua
     cell.label          Label format or false. See |:QuarfInsertCell|.
     inline.border       R result border in Quarto buffers. See |quarf-run|.
     completion.enabled  Offer cell options with blink.cmp.
+    yaml.defaults       Initial values for |:QuarfInsertYaml|.
     math                Enable block previews and inline floats.
     delay               Milliseconds to wait after edits for math refresh.
     math_size           Positive integer limits in columns (max_width) and
@@ -74,6 +75,66 @@ Set fields in lazy.nvim opts or call setup directly. Defaults >lua
 
 ==============================================================================
 EDITING                                                      *quarf-editing*
+                                                        *:QuarfInsertYaml*
+:QuarfInsertYaml [format]
+                    Choose a format or pass its name, e.g. html or typst.
+                    Browse document, format, execution and figure options.
+                    For example, set toc for a table of contents or change
+                    the page margins in Typst using lengths such as 2cm.
+
+                    j/k       Move and read the description in the footer.
+                    Enter     Edit a value or toggle a flag. Space also works.
+                    x         Unset the option. A dash means omitted, while
+                              false is written explicitly.
+                    r         Restore the configured value for this option.
+                    Tab       Switch panes to scroll the live YAML preview.
+                    i         Insert the preview above the document.
+                    q or Esc  Cancel without inserting.
+
+                    e         Switch to direct editing for this session.
+                              Use CTRL-S in Normal mode to insert the YAML.
+                    v         Ask q2 lsp for document diagnostics.
+                    m         Show merged metadata from q2 lsp.
+
+                    The two q2 requests use the current text and proposed
+                    YAML at the document URI. Other project files are read
+                    from disk. For unnamed buffers the URI is untitled.qmd
+                    in the current directory. Neither check runs code or
+                    guarantees that rendering will succeed. Insertion needs
+                    no q2 and refuses to overwrite a leading --- delimiter.
+
+                    Choose today, now, last-modified or a fixed YYYY-MM-DD
+                    date. Use date-format for display, e.g. iso (2026-12-04).
+                    The format and language menus allow custom input.
+                    Unset lang inherits the project language or defaults to
+                    English. The form leaves editor to explicit settings.
+                    Execution defaults apply during rendering. A cell can
+                    override a document option with e.g. #| echo: true.
+
+                    yaml.defaults accepts a Lua table of Quarto metadata.
+                    Keys outside the form are preserved. Select one format
+                    to keep its settings and common options, or choose
+                    "Keep configured formats" to include all of them.
+                    Quarto resolves overlapping settings. Changes in the
+                    wizard last for one use. For exact YAML, including tags,
+                    comments and key order, supply a string with or without
+                    delimiters and use the command without arguments. >lua
+    require("quarf").setup({
+      yaml = {
+        defaults = {
+          author = { name = "A. Smith", affiliation = "Data Lab" },
+          date = "today",
+          ["date-format"] = "iso",
+          ["fig-dpi"] = 400,
+          execute = { echo = false, warning = false },
+          format = {
+            html = { theme = "cosmo", ["fig-dpi"] = 150 },
+            typst = { fontsize = "9pt", monofont = "Berkeley Mono" },
+          },
+        },
+      },
+    })
+<
                                                         *:QuarfInsertCell*
 :QuarfInsertCell    Insert an R cell below this line or cell. Replace an
                     empty line outside a cell.
@@ -177,13 +238,19 @@ RENDER AND PREVIEW                                               *quarf-cli*
                                                         *:QuarfPreview*
 :QuarfPreview       Start live preview of the saved document.
                                                         *:QuarfLog*
-:QuarfLog           Open the latest q2 log in a split.
+:QuarfLog           Open the latest read-only q2 log in a split.
                                                         *:QuarfStop*
-:QuarfStop          Stop the active q2 job. The R session stays alive.
+:QuarfStop          Cancel rv lookup or stop q2. The R session stays alive.
 
 Save the file before rendering or previewing. The job runs in the document
 directory independently of the interactive R session. Only one q2 job can
 run at a time across all buffers. Use |:QuarfStopR| to end the R session.
+
+For rv projects, Quarf searches from the document directory upwards for
+the nearest rproject.toml and runs rv library there. The resolved absolute
+path is prepended to R_LIBS for the q2 process only. If rv is unavailable
+or its library cannot be found, Quarf warns and keeps the existing environment.
+Quarf never installs or syncs packages.
 
 ==============================================================================
 MATH PREVIEWS                                                   *quarf-math*

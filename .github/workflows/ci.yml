@@ -60,7 +60,7 @@ jobs:
       - name: Run tests
         working-directory: quarf.nvim
         run: |
-          for suite in cell commands completion editing execution insert math run display; do
+          for suite in cell commands completion editing execution insert math run display render rv yaml yaml_q2; do
             echo "Running tests/$suite.lua"
             nvim -n --headless -u NONE -i NONE -l "tests/$suite.lua"
           done
