@@ -87,20 +87,23 @@ function M.open(buf, model, insert)
 		side and col + left or col,
 		(side and width - left or width) - 2,
 		(side and height or height - top) - 2,
-		"YAML   e edit",
+		"YAML   e edit   v check   m merged",
 		" Tab switch   i insert   q cancel "
 	)
 	vim.wo[menu.win].cursorline = true
 	vim.wo[yaml.win].wrap = true
 	api.nvim_set_current_win(menu.win)
 
-	local closed, raw = false, false
+	local closed, raw, cancel, report = false, false, nil, nil
 	local function close()
 		if closed then
 			return
 		end
 		closed = true
-		for _, p in ipairs({ menu, yaml }) do
+		if cancel then
+			cancel()
+		end
+		for _, p in ipairs({ menu, yaml, report }) do
 			if api.nvim_win_is_valid(p.win) then
 				api.nvim_win_close(p.win, true)
 			end
@@ -177,6 +180,66 @@ function M.open(buf, model, insert)
 		close()
 		insert(lines)
 	end
+	local function inspect(method)
+		if not api.nvim_buf_is_loaded(buf) then
+			return
+		end
+		if cancel then
+			cancel()
+		end
+		local source_tick = api.nvim_buf_get_changedtick(buf)
+		local tick = api.nvim_buf_get_changedtick(yaml.buf)
+		cancel = require("quarf.q2.lsp").inspect(buf, current(), method, function(err, result)
+			if closed or not api.nvim_buf_is_valid(yaml.buf) or tick ~= api.nvim_buf_get_changedtick(yaml.buf) then
+				return
+			end
+			if not api.nvim_buf_is_loaded(buf) or api.nvim_buf_get_changedtick(buf) ~= source_tick then
+				return
+			end
+			if err == "Cancelled" then
+				return
+			end
+			if err then
+				return vim.notify("quarf: " .. err, vim.log.levels.WARN)
+			end
+			if method == "documentMetadata" then
+				local focus = api.nvim_get_current_win()
+				if focus ~= menu.win and focus ~= yaml.win then
+					return
+				end
+				if report and api.nvim_win_is_valid(report.win) then
+					api.nvim_win_close(report.win, true)
+				end
+				report = pane(row + 1, col + 1, width - 4, height - 4, "q2 / " .. result.format, " q back ")
+				report.write(vim.split(vim.inspect(result.value), "\n"))
+				api.nvim_win_set_config(report.win, { zindex = 51 })
+				api.nvim_set_current_win(report.win)
+				vim.wo[report.win].wrap = true
+				local function back()
+					api.nvim_win_close(report.win, true)
+					if api.nvim_win_is_valid(focus) then
+						api.nvim_set_current_win(focus)
+					end
+				end
+				for _, key in ipairs({ "q", "<Esc>" }) do
+					vim.keymap.set("n", key, back, { buffer = report.buf, nowait = true })
+				end
+				return
+			end
+			local messages = {}
+			for _, diagnostic in ipairs(result.diagnostics or {}) do
+				local message = ("Line %d: %s"):format(diagnostic.range.start.line + 1, diagnostic.message)
+				if not vim.tbl_contains(messages, message) then
+					table.insert(messages, message)
+				end
+			end
+			if #messages > 0 then
+				vim.notify(table.concat(messages, "\n"), vim.log.levels.WARN)
+			else
+				vim.notify("quarf: q2 reported no diagnostics")
+			end
+		end)
+	end
 	local function direct()
 		api.nvim_set_current_win(yaml.win)
 		if raw then
@@ -185,11 +248,16 @@ function M.open(buf, model, insert)
 		raw = true
 		vim.bo[yaml.buf].modifiable = true
 		vim.keymap.del("n", "i", { buffer = yaml.buf })
-		api.nvim_win_set_config(yaml.win, { title = " YAML source ", footer = " Ctrl-S insert   q cancel " })
+		api.nvim_win_set_config(
+			yaml.win,
+			{ title = " YAML source   v check   m merged ", footer = " Ctrl-S insert   q cancel " }
+		)
 		menu.write({
 			"Editing YAML directly",
 			"",
 			"  Tab     Switch panes",
+			"  v       Check with q2",
+			"  m       Merged metadata",
 			"  Ctrl-S  Insert header",
 			"  q       Cancel",
 		})
@@ -216,6 +284,12 @@ function M.open(buf, model, insert)
 		map("i", submit)
 		map("<C-s>", submit)
 		map("e", direct)
+		map("v", function()
+			inspect("documentProfile")
+		end)
+		map("m", function()
+			inspect("documentMetadata")
+		end)
 		if p == menu then
 			map("<CR>", function()
 				edit()
