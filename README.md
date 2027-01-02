@@ -46,9 +46,15 @@ Both features use arf.nvim and a terminal such as Kitty or Ghostty. Add this lin
 { "folke/snacks.nvim", opts = { image = { enabled = true } } },
 ```
 
+### Render a PDF with Typst
+
+For `format: typst`, Quarto 2.0.56 requires both Typst and Pandoc 3.13 or later. Put both executables on `PATH` or point `QUARTO_TYPST` and `QUARTO_PANDOC` to them. On macOS, run `brew install typst pandoc`.
+
 ### Render documents with R cells
 
 Run `install.packages("rmarkdown")` in the R installation used by `q2`. This also installs `knitr` (1.44+ required). See [Quarto 2's R setup guide](https://github.com/quarto-dev/q2/blob/main/docs/guides/authoring/knitr.qmd#installation).
+
+With rv, install `rmarkdown` in the project library. `:QuarfRender` and `:QuarfPreview` run `rv library` in the nearest directory containing `rproject.toml`, starting at the document directory. They prepend that path to `R_LIBS` for the q2 job only. The working directory stays at the document. If lookup fails, Quarf warns and uses the existing environment.
 
 ### Troubleshooting
 
@@ -58,6 +64,38 @@ Run `install.packages("rmarkdown")` in the R installation used by `q2`. This als
 ## Commands
 
 Commands are local to Quarto buffers. See `:help quarf` for details.
+
+### Create YAML front matter
+
+Run `:QuarfInsertYaml` to choose a format. Pass a format directly, such as `:QuarfInsertYaml html` or `:QuarfInsertYaml typst`, to include that format and the common settings. Other format names work too. To retain multiple formats, run without an argument and choose **Keep configured formats**.
+
+- Move with `j` / `k` to read descriptions. Press `Enter` or `Space` to edit, `x` to unset and `r` to restore the default. `Tab` switches between the form and live preview.
+- Press `v` for diagnostics or `m` for effective metadata including project settings. Both send the unsaved document to `q2 lsp`. These checks are optional. Insertion works without `q2`.
+- Press `i` to insert at the top of the document or `q` / `Esc` to cancel. Existing front matter is left untouched.
+- Press `e` to switch to direct YAML editing for the rest of this session. Insert the result with `Ctrl-S` in Normal mode.
+- Choose `today`, `now` or `last-modified` for `date`, or enter a fixed date as `YYYY-MM-DD`. Set `date-format` separately to control display. For example, `iso` gives `2026-12-04` and `YYYY年M月D日` gives `2026年12月4日`.
+- Choose `lang` by name and code, or enter a language tag. Omit it to inherit the project language, which defaults to English (`en`). Quarf only writes `editor` when supplied explicitly.
+- `execute` sets rendering defaults. For example, with `echo: false` in the document, put `#| echo: true` at the top of one R cell to show its code.
+
+In lazy.nvim's `opts` or `setup()`, use the same nesting as Quarto. Keys outside the form and multiple authors are preserved. This example sets 400 dpi for the document and 150 dpi for HTML.
+
+```lua
+yaml = {
+  defaults = {
+    author = { name = "A. Smith", affiliation = "Data Lab" },
+    date = "today",
+    ["date-format"] = "iso",
+    ["fig-dpi"] = 400,
+    execute = { echo = false, warning = false },
+    format = {
+      html = { theme = "cosmo", ["fig-dpi"] = 150 },
+      typst = { fontsize = "9pt", monofont = "Berkeley Mono" },
+    },
+  },
+},
+```
+
+To preserve comments, tags and key order, set `yaml.defaults` to a literal YAML string and run `:QuarfInsertYaml` without an argument.
 
 ### Edit and navigate
 
@@ -93,8 +131,8 @@ Editing a queued range or making it ineligible stops the batch before that range
 Save the document first. Only one `q2` job can run at a time across Neovim. It runs independently of the interactive R session.
 
 - `:QuarfRender` uses the document or project format. `:QuarfRender html` overrides it for one run.
-- `:QuarfPreview` starts a live preview. `:QuarfLog` opens the latest job log.
-- `:QuarfStop` stops the active `q2` job and leaves R running.
+- `:QuarfPreview` starts a live preview. `:QuarfLog` opens the latest read-only job log.
+- `:QuarfStop` cancels the rv lookup or stops the active `q2` job and leaves R running.
 
 ## Configuration
 
@@ -106,6 +144,7 @@ opts = {
   cell = { label = "cell-%03d", style = "classic" },
   inline = { border = "none" },
   completion = { enabled = true },
+  yaml = { defaults = {} },
   math = true,
   delay = 350,
   math_size = { max_width = 100, max_height = 30 },
