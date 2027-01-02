@@ -6,7 +6,7 @@ local function record(method)
 		calls[#calls + 1] = { method, select("#", ...), ... }
 	end
 end
-require("quarf.render").stop = record("q2")
+require("quarf.q2").stop = record("q2")
 local arf = {}
 for _, method in ipairs({
 	"inspect",

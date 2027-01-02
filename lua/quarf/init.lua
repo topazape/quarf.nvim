@@ -13,7 +13,7 @@ local M = {
 }
 local display = require("quarf.display")
 local mathview = require("quarf.math")
-local render = require("quarf.render")
+local render = require("quarf.q2")
 local states = {}
 
 -- Decoration and completion can request the same parse on one keystroke.
