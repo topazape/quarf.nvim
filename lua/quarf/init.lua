@@ -8,6 +8,7 @@ local M = {
 		inline = { border = "none" },
 		cell = { label = "cell-%03d", style = "classic" },
 		completion = { enabled = true },
+		yaml = { defaults = {} },
 	},
 }
 local display = require("quarf.display")
@@ -59,6 +60,10 @@ local function refresh(buf)
 end
 function M.setup(opts)
 	local config = vim.tbl_deep_extend("force", M.config, opts or {})
+	-- A new front matter template replaces the previous document, including lists.
+	if opts and type(opts.yaml) == "table" and opts.yaml.defaults ~= nil then
+		config.yaml.defaults = vim.deepcopy(opts.yaml.defaults)
+	end
 	for _, key in ipairs({ "max_width", "max_height" }) do
 		local value = config.math_size[key]
 		assert(
@@ -72,6 +77,10 @@ function M.setup(opts)
 		require("quarf.cell").label_pattern(config.cell.label)
 	end
 	assert(type(config.completion.enabled) == "boolean", "quarf: completion.enabled must be a boolean")
+	assert(
+		type(config.yaml) == "table" and vim.tbl_contains({ "table", "string" }, type(config.yaml.defaults)),
+		"quarf: yaml.defaults must be a table or YAML string"
+	)
 	M.config = config
 	for buf in pairs(states) do
 		cancel_refresh(states[buf])
@@ -107,6 +116,16 @@ function M.attach(buf)
 			require("quarf.actions").perform(name, opts)
 		end, { range = name == "Run" })
 	end
+	command("InsertYaml", function(opts)
+		require("quarf.yaml").open(buf, opts.args)
+	end, {
+		nargs = "?",
+		complete = function(prefix)
+			return vim.tbl_filter(function(format)
+				return vim.startswith(format, prefix)
+			end, require("quarf.yaml").formats())
+		end,
+	})
 	-- Resolve arf only when invoked so editing works without an R backend.
 	local function r_command(name, method, arg)
 		command(name, function(opts)
