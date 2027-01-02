@@ -19,14 +19,14 @@ local states = {}
 function M.document(buf)
 	local state = states[buf]
 	local tick = api.nvim_buf_get_changedtick(buf)
-	if not state then
-		return require("quarf.cell").read(buf)
+	if state and state.tick == tick then
+		return state.doc
 	end
-	if state.tick ~= tick then
-		state.doc = require("quarf.cell").read(buf)
-		state.tick = tick
+	local doc = require("quarf.cell").read(buf)
+	if state then
+		state.doc, state.tick = doc, tick
 	end
-	return state.doc
+	return doc
 end
 
 local function cancel_refresh(state)

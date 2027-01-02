@@ -47,6 +47,26 @@ function M.clear(buf)
 	end
 end
 
+local function show_hover(buf, state, match, path)
+	local image = require("snacks").image
+	local size = image.util.pixels_to_cells(image.util.dim(path))
+	M.close(buf)
+	local scratch = api.nvim_create_buf(false, true)
+	vim.bo[scratch].bufhidden = "wipe"
+	local hover = { row = match.row, left = match.left, source = match.source, background = vim.o.background }
+	hover.win = api.nvim_open_win(scratch, false, {
+		relative = "cursor",
+		row = 1,
+		col = 0,
+		style = "minimal",
+		focusable = false,
+		width = math.min(size.width, vim.o.columns),
+		height = math.min(size.height, math.floor(vim.o.lines / 2)),
+	})
+	state.hover = hover
+	hover.image = image.placement.new(scratch, path, {})
+end
+
 function M.moved(buf)
 	local state = states[buf]
 	if not state or not current(buf, state) or api.nvim_get_current_buf() ~= buf then
@@ -104,23 +124,7 @@ function M.moved(buf)
 				end
 				return
 			end
-			local image = require("snacks").image
-			local size = image.util.pixels_to_cells(image.util.dim(path))
-			M.close(buf)
-			local scratch = api.nvim_create_buf(false, true)
-			vim.bo[scratch].bufhidden = "wipe"
-			local hover = { row = match.row, left = match.left, source = match.source, background = vim.o.background }
-			hover.win = api.nvim_open_win(scratch, false, {
-				relative = "cursor",
-				row = 1,
-				col = 0,
-				style = "minimal",
-				focusable = false,
-				width = math.min(size.width, vim.o.columns),
-				height = math.min(size.height, math.floor(vim.o.lines / 2)),
-			})
-			state.hover = hover
-			hover.image = image.placement.new(scratch, path, {})
+			show_hover(buf, state, match, path)
 		end)
 	end, 120)
 end
