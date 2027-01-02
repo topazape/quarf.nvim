@@ -42,6 +42,8 @@ local has_knitr = vim.system({
 local document = { "---", "title: Quarf", "format: html", "---", "", "Sample." }
 if has_knitr then
 	vim.list_extend(document, { "", "```{r}", "cat(12345 + 1)", "```" })
+elseif vim.env.CI == "true" then
+	error("q2 R cell execution requires knitr and rmarkdown in CI")
 else
 	print("SKIP q2 knitr execution (requires knitr and rmarkdown)")
 end
